@@ -58,9 +58,12 @@ jobs:
       - run: npm run build
       - name: Test offline build under a subpath
         run: |
-          mkdir -p .pwa-test/preview
-          cp -R dist/. .pwa-test/preview/
-          python3 -m http.server 4173 --bind 127.0.0.1 --directory .pwa-test &
+          npm run preview -- --base /preview/ --host 127.0.0.1 --port 4173 --strictPort &
+          for attempt in {1..30}; do
+            if curl --silent --fail http://127.0.0.1:4173/preview/ > /dev/null; then break; fi
+            sleep 1
+          done
+          curl --silent --fail http://127.0.0.1:4173/preview/ > /dev/null
           E2E_BASE_URL=http://127.0.0.1:4173/preview/ E2E_PRODUCTION=1 npm run test:e2e
       - name: Upload production PWA evidence
         if: always()

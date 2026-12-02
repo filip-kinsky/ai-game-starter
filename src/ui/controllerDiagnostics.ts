@@ -177,6 +177,7 @@ interface MappingState {
   capturing: boolean;
   action: string;
   focusedLabel?: string;
+  message?: string;
 }
 
 function appendMappingControls(
@@ -211,6 +212,7 @@ function appendMappingControls(
   button.textContent = state.capturing ? 'Press a controller button…' : 'Map selected action';
   button.addEventListener('click', () => {
     state.capturing = true;
+    state.message = undefined;
     button.textContent = 'Press a controller button…';
   });
   section.append(label, select, button);
@@ -232,7 +234,7 @@ function appendMappingControls(
           options.inputManager.bindings(),
         );
       state.capturing = false;
-      section.append(addText(document, 'p', `${state.action} mapped to button ${pressed.button}.`));
+      state.message = `${state.action} mapped to button ${pressed.button}.`;
     } else
       section.append(
         addText(
@@ -242,6 +244,7 @@ function appendMappingControls(
         ),
       );
   }
+  if (state.message) section.append(addText(document, 'p', state.message));
   state.previous = snapshotGamepads(safeGamepads(options.navigator ?? globalThis.navigator));
   root.append(section);
   if (state.focusedLabel) {

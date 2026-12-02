@@ -51,6 +51,8 @@ Maintainers running the complete clean-template acceptance workflow should use [
 
 The PWA is intended to work offline after its first successful load. Use [docs/test-on-phone.md](docs/test-on-phone.md) for Wi-Fi testing on a phone; simulated gamepad input is not the same as physical controller testing. GitHub Pages deployment is described in [docs/publishing.md](docs/publishing.md), including repository subpath configuration.
 
+For common setup, controller, offline, and deployment problems, see [troubleshooting](docs/troubleshooting.md).
+
 ## Contributing and license
 
 Keep changes small, document meaningful gameplay changes, and never claim a browser or device test that was not actually run. This project is released under the [MIT License](LICENSE).

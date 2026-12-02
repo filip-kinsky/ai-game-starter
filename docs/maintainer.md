@@ -20,10 +20,7 @@ After the isolated demo has been built, run this from the isolated workspace on 
 npm ci
 npx playwright install chromium
 npm run build
-rm -rf .pwa-test
-mkdir -p .pwa-test/preview
-cp -R dist/. .pwa-test/preview/
-python3 -m http.server 4173 --bind 127.0.0.1 --directory .pwa-test
+npm run preview -- --base /preview/ --host 127.0.0.1 --port 4173 --strictPort
 ```
 
 In a second terminal, while that server is running:
@@ -33,7 +30,7 @@ E2E_BASE_URL=http://127.0.0.1:4173/preview/ \
 E2E_PRODUCTION=1 npm run test:e2e
 ```
 
-On PowerShell, copy `dist` into `.pwa-test\preview`, run `python -m http.server 4173 --bind 127.0.0.1 --directory .pwa-test`, then set `$env:E2E_BASE_URL='http://127.0.0.1:4173/preview/'; $env:E2E_PRODUCTION='1'; npm run test:e2e`. This checks the production manifest, service worker, offline reload and relative project-subpath URLs; it is not proof of a published GitHub Pages deployment.
+On PowerShell, run the same preview command in one terminal, then in another set `$env:E2E_BASE_URL='http://127.0.0.1:4173/preview/'; $env:E2E_PRODUCTION='1'; npm run test:e2e`. This checks the production manifest, service worker, offline reload and relative project-subpath URLs; it is not proof of a published GitHub Pages deployment.
 
 ## Artifacts and cleanup
 

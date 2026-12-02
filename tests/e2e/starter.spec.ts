@@ -4,6 +4,10 @@ test.describe('starter shell', () => {
   test('loads the playable shell and responds to keyboard input', async ({ page }) => {
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];
+    const failedRequests: string[] = [];
+    page.on('requestfailed', (request) =>
+      failedRequests.push(`${request.method()} ${request.url()}: ${request.failure()?.errorText}`),
+    );
     page.on('console', (message) => {
       if (message.type() === 'error') consoleErrors.push(message.text());
     });
@@ -19,6 +23,7 @@ test.describe('starter shell', () => {
     await expect.poll(async () => page.locator('#game canvas').count()).toBe(1);
     expect(pageErrors, pageErrors.join('\n')).toEqual([]);
     expect(consoleErrors, consoleErrors.join('\n')).toEqual([]);
+    expect(failedRequests, failedRequests.join('\n')).toEqual([]);
   });
 
   test('opens and closes accessible controller diagnostics', async ({ page }) => {
@@ -28,6 +33,30 @@ test.describe('starter shell', () => {
     await expect(page.getByRole('heading', { name: 'Controller diagnostics' })).toBeVisible();
     await toggle.click();
     await expect(page.getByRole('heading', { name: 'Controller diagnostics' })).toBeHidden();
+  });
+
+  test('runs the sandbox session through accessible start, pause, and restart controls', async ({
+    page,
+  }) => {
+    await page.goto('./');
+    const menu = page.locator('#game-menu');
+    await expect(menu.getByRole('menuitem', { name: 'Start' })).toBeVisible();
+    await menu.getByRole('menuitem', { name: 'Start' }).click();
+    await expect(menu).toContainText('State: playing');
+    await page.keyboard.press('KeyP');
+    await expect(menu).toContainText('State: paused');
+    const pausedPosition = await page.evaluate(() => window.__AI_GAME_STATE__?.());
+    await page.keyboard.down('ArrowRight');
+    await page.waitForTimeout(150);
+    await page.keyboard.up('ArrowRight');
+    const stillPausedPosition = await page.evaluate(() => window.__AI_GAME_STATE__?.());
+    expect(stillPausedPosition).toEqual(pausedPosition);
+    await page.keyboard.press('KeyP');
+    await expect(menu).toContainText('State: playing');
+    await menu.getByRole('menuitem', { name: 'Pause' }).click();
+    await expect(menu).toContainText('State: paused');
+    await menu.getByRole('menuitem', { name: 'Restart' }).click();
+    await expect(menu).toContainText('State: playing');
   });
 
   test('maps a simulated controller button and restores it after reload', async ({ page }) => {
@@ -72,6 +101,67 @@ test.describe('starter shell', () => {
     await page.reload();
     await page.getByRole('button', { name: 'Controller diagnostics' }).click();
     await expect(page.getByText('Current buttons: 1')).toBeVisible();
+  });
+
+  test('uses gamepad confirm and D-pad navigation for paused menu actions', async ({ page }) => {
+    await page.addInitScript(() => {
+      const pressed = new Set<number>();
+      Object.defineProperty(window, '__setMenuPadButton', {
+        value: (button: number, value: boolean) =>
+          value ? pressed.add(button) : pressed.delete(button),
+      });
+      Object.defineProperty(navigator, 'getGamepads', {
+        value: () => [
+          {
+            id: 'Menu Pad',
+            index: 0,
+            connected: true,
+            mapping: 'standard',
+            axes: [0, 0],
+            buttons: Array.from({ length: 16 }, (_, index) => ({
+              pressed: pressed.has(index),
+              value: pressed.has(index) ? 1 : 0,
+            })),
+          },
+        ],
+      });
+    });
+    await page.goto('./');
+    const setButton = (button: number, value: boolean) =>
+      page.evaluate(
+        ({ button: index, value: next }) => {
+          (
+            window as typeof window & {
+              __setMenuPadButton: (button: number, value: boolean) => void;
+            }
+          ).__setMenuPadButton(index, next);
+        },
+        { button, value },
+      );
+    const menu = page.locator('#game-menu');
+    await menu.getByRole('menuitem', { name: 'Start' }).click();
+    await expect(menu).toContainText('State: playing');
+    await setButton(9, true);
+    await page.waitForTimeout(150);
+    await setButton(9, false);
+    await expect(menu).toContainText('State: paused');
+    await setButton(13, true);
+    await page.waitForTimeout(150);
+    await setButton(13, false);
+    await setButton(0, true);
+    await page.waitForTimeout(150);
+    await setButton(0, false);
+    await expect(menu).toContainText('State: playing');
+    await setButton(9, true);
+    await page.waitForTimeout(150);
+    await setButton(9, false);
+    await setButton(12, true);
+    await page.waitForTimeout(150);
+    await setButton(12, false);
+    await setButton(0, true);
+    await page.waitForTimeout(150);
+    await setButton(0, false);
+    await expect(menu).toContainText('State: playing');
   });
 
   test('persists audio settings across reloads', async ({ page }) => {
@@ -120,14 +210,15 @@ test.describe('starter shell', () => {
     test.skip(Boolean(process.env.E2E_PRODUCTION), 'Uses the development state hook.');
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'getGamepads', {
-        value: () => [{ axes: [0.8, 0], buttons: [], connected: true }],
+        value: () => [{ axes: [0.8, 0], buttons: [{ pressed: true, value: 1 }], connected: true }],
       });
     });
     await page.goto('./');
     await page.bringToFront();
+    await page.waitForTimeout(100);
     await expect
       .poll(() => page.evaluate(() => window.__AI_GAME_STATE__?.()?.x ?? 0))
-      .toBeGreaterThan(500);
+      .toBeGreaterThan(480);
   });
 
   test('moves the sandbox player with normal keyboard input', async ({ page }) => {

@@ -1,14 +1,18 @@
 import Phaser from 'phaser';
 import { gameConfig } from '../config';
 import { InputManager } from '../../core/input/InputManager';
+import { GameSession } from '../../core/session/GameSession';
+import { GameStorage } from '../../core/storage/GameStorage';
 
 export class StarterScene extends Phaser.Scene {
+  public readonly session: GameSession;
   private statusText?: Phaser.GameObjects.Text;
   private player?: Phaser.GameObjects.Arc;
   public readonly inputManager = new InputManager(gameConfig.inputBindings);
 
-  public constructor() {
+  public constructor(session?: GameSession) {
     super('starter');
+    this.session = session ?? new GameSession(new GameStorage('ai-game-starter'));
   }
 
   public create(): void {
@@ -55,9 +59,14 @@ export class StarterScene extends Phaser.Scene {
 
     this.input.keyboard?.on('keydown', this.handleStart, this);
     this.input.on('pointerdown', this.handleStart, this);
-    this.input.keyboard?.on('keydown', (event: KeyboardEvent) =>
-      this.inputManager.setKey(event.code, true),
-    );
+    this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
+      if (event.code === 'KeyP') {
+        this.inputManager.setKey(event.code, false);
+        this.togglePause();
+      } else {
+        this.inputManager.setKey(event.code, true);
+      }
+    });
     this.input.keyboard?.on('keyup', (event: KeyboardEvent) =>
       this.inputManager.setKey(event.code, false),
     );
@@ -78,6 +87,13 @@ export class StarterScene extends Phaser.Scene {
       // Insecure contexts or browser permissions can block the Gamepad API.
     }
     this.inputManager.update(gamepads);
+    if (this.inputManager.action('pause').pressed) {
+      if (this.session.state === 'playing') this.session.pause();
+      else if (this.session.state === 'paused') this.session.resume();
+      this.syncStatus();
+    }
+    if (this.inputManager.action('confirm').pressed) this.handleStart();
+    if (this.session.state !== 'playing') return;
     const speed = 220;
     const delta = this.game.loop.delta / 1000;
     const horizontal =
@@ -107,7 +123,6 @@ export class StarterScene extends Phaser.Scene {
         this.scale.height - 20,
       );
     }
-    if (this.inputManager.action('confirm').pressed) this.handleStart();
   }
 
   private handleShutdown(): void {
@@ -119,9 +134,28 @@ export class StarterScene extends Phaser.Scene {
 
   private readonly clearInput = (): void => {
     this.inputManager.clear();
+    if (this.session.pause()) this.syncStatus();
   };
 
+  private togglePause(): void {
+    if (this.session.state === 'playing') this.session.pause();
+    else if (this.session.state === 'paused') this.session.resume();
+    this.syncStatus();
+  }
+
   private handleStart(): void {
-    this.statusText?.setText('Ready for your first scene!');
+    if (this.session.state === 'title') this.session.start();
+    this.syncStatus();
+  }
+
+  public syncStatus(): void {
+    const labels = {
+      title: 'Press Start to begin',
+      playing: 'Ready for your first scene!',
+      paused: 'Paused — press Pause or Resume to continue',
+      'game-over': 'Game over — restart to try again',
+      victory: 'Victory — restart to play again',
+    };
+    this.statusText?.setText(labels[this.session.state]);
   }
 }

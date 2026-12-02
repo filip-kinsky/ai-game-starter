@@ -4,11 +4,11 @@
 
 1. Install Node.js LTS, Git, and a Chromium browser.
 2. Clone or use this repository as a GitHub template.
-3. Run `npm install`, then `npm run dev`.
+3. Run `npm ci`, then `npm run skills:sync` for native Codex skill discovery, and start `npm run dev`.
 4. Open the Vite URL and confirm the starter shell renders.
 5. In Copilot Chat or Codex, write `welcome` and choose a starting path.
 
-If a command is unavailable, inspect `package.json`; this documentation describes the target workflow while the starter is under active construction.
+Install Playwright Chromium with `npx playwright install chromium` before browser tests. In VS Code, open the repository folder and use Copilot Chat in agent mode; `.github/skills/` is the canonical skill source. Native Codex uses the synchronized `.agents/skills/` copy.
 
 ## Choose a path
 

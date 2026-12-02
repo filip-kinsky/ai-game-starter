@@ -48,7 +48,7 @@
         z-index: 3;
         overflow: auto;
         padding: 1rem;
-        background: #111827;
+        background: rgb(17 24 39 / 98%);
       }
       #audio-settings label {
         display: block;
@@ -56,7 +56,7 @@
       }
       #game-version {
         position: fixed;
-        left: 0.75rem;
+        right: 0.75rem;
         top: 0.75rem;
         color: #94a3b8;
         font: 0.75rem system-ui;
@@ -73,12 +73,24 @@
         z-index: 3;
         overflow: auto;
         padding: 1rem;
-        background: #111827;
+        background: rgb(17 24 39 / 98%);
+      }
+      #game-menu {
+        position: fixed;
+        top: 1rem;
+        left: 1rem;
+        z-index: 3;
+        padding: 1rem;
+        background: rgb(17 24 39 / 98%);
+      }
+      #game-menu button {
+        margin: 0.25rem;
       }
     </style>
   </head>
   <body>
     <main id="game" aria-label="Game"></main>
+    <section id="game-menu" aria-label="Game menu"></section>
     <small id="game-version" aria-label="Game version"></small>
     <button id="diagnostics-toggle" type="button" aria-expanded="false">
       Controller diagnostics

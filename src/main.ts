@@ -5,11 +5,13 @@ import { mountControllerDiagnostics } from './ui/controllerDiagnostics';
 import { AudioManager } from './core/audio/AudioManager';
 import { GameStorage } from './core/storage/GameStorage';
 import { loadAudioSettings, mountAudioSettings } from './ui/settings';
+import { GameSession } from './core/session/GameSession';
+import { mountGameMenu } from './ui/gameMenu';
 
-const starterScene = new StarterScene();
 const storage = new GameStorage(
   `${gameConfig.saveNamespace}:${new URL(import.meta.env.BASE_URL, window.location.href).pathname}`,
 );
+const starterScene = new StarterScene(new GameSession(storage));
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
@@ -28,6 +30,17 @@ const config: Phaser.Types.Core.GameConfig = {
 };
 
 new Phaser.Game(config);
+
+const gameMenuContainer = document.querySelector<HTMLElement>('#game-menu');
+if (gameMenuContainer) {
+  mountGameMenu({
+    container: gameMenuContainer,
+    session: starterScene.session,
+    onAction: () => {
+      starterScene.syncStatus();
+    },
+  });
+}
 const versionLabel = document.querySelector<HTMLElement>('#game-version');
 if (versionLabel) versionLabel.textContent = `v${gameConfig.version}`;
 
