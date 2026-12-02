@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest';
+import { InputManager } from '../../src/core/input/InputManager';
+import { gameConfig } from '../../src/game/config';
+
+describe('InputManager', () => {
+  it('uses the typed canonical game configuration for default bindings', () => {
+    expect(gameConfig.inputBindings.confirm).toEqual({ keys: ['Enter', 'Space'], buttons: [0] });
+    expect(gameConfig.inputBindings.right.buttons).toEqual([15]);
+  });
+
+  it('tracks semantic key transitions and clears held state on blur', () => {
+    const input = new InputManager({ jump: { keys: ['Space'], buttons: [0] } });
+    input.setKey('Space', true);
+    input.update([]);
+    expect(input.action('jump')).toEqual({ held: true, pressed: true, released: false });
+    input.update([]);
+    expect(input.action('jump')).toEqual({ held: true, pressed: false, released: false });
+    input.clear();
+    input.update([]);
+    expect(input.action('jump')).toEqual({ held: false, pressed: false, released: true });
+  });
+
+  it('reads gamepad buttons and remaps them', () => {
+    const input = new InputManager({ jump: { keys: [], buttons: [0] } });
+    const pad = { buttons: [{ pressed: true }, { pressed: false }], axes: [0.1, -0.8] } as Gamepad;
+    input.update([pad]);
+    expect(input.action('jump').pressed).toBe(true);
+    expect(input.axis(0)).toBe(0);
+    expect(input.axis(1)).toBe(-0.8);
+    input.remap('jump', { keys: [], buttons: [1] });
+    input.update([pad]);
+    expect(input.action('jump').released).toBe(true);
+    input.update([]);
+    expect(input.axis(1)).toBe(0);
+  });
+
+  it('exports safe bindings and ignores invalid persisted mappings', () => {
+    const input = new InputManager({ jump: { keys: ['Space'], buttons: [0] } });
+    input.setBindings({
+      jump: { keys: ['KeyJ'], buttons: [2] },
+      broken: { keys: [], buttons: [-1, 99] },
+    });
+    expect(input.bindings()).toEqual({ jump: { keys: ['KeyJ'], buttons: [2] } });
+    input.setBindings({ jump: { keys: [], buttons: [1] } });
+    expect(input.bindings().jump.buttons).toEqual([1]);
+  });
+
+  it('releases a held action when its gamepad disconnects', () => {
+    const input = new InputManager({ fire: { keys: [], buttons: [0] } });
+    const held = { connected: true, buttons: [{ pressed: true }], axes: [] } as unknown as Gamepad;
+    const disconnected = {
+      connected: false,
+      buttons: [{ pressed: true }],
+      axes: [],
+    } as unknown as Gamepad;
+    input.update([held]);
+    expect(input.action('fire').held).toBe(true);
+    input.update([disconnected]);
+    expect(input.action('fire')).toEqual({ held: false, pressed: false, released: true });
+  });
+
+  it('ignores explicitly disconnected pads for axes and actions', () => {
+    const input = new InputManager({ fire: { keys: [], buttons: [0] } });
+    const disconnected = {
+      connected: false,
+      buttons: [{ pressed: true }],
+      axes: [1, -1],
+    } as unknown as Gamepad;
+    input.update([disconnected]);
+    expect(input.action('fire').held).toBe(false);
+    expect(input.axis(0)).toBe(0);
+  });
+
+  it('ignores malformed persisted binding payloads without throwing', () => {
+    const input = new InputManager({ fire: { keys: [], buttons: [0] } });
+    expect(() => input.setBindings(null as unknown as Record<string, never>)).not.toThrow();
+    expect(() =>
+      input.setBindings({ fire: null } as unknown as Record<string, never>),
+    ).not.toThrow();
+    expect(input.bindings().fire.buttons).toEqual([0]);
+  });
+});

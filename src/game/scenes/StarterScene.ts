@@ -1,0 +1,127 @@
+import Phaser from 'phaser';
+import { gameConfig } from '../config';
+import { InputManager } from '../../core/input/InputManager';
+
+export class StarterScene extends Phaser.Scene {
+  private statusText?: Phaser.GameObjects.Text;
+  private player?: Phaser.GameObjects.Arc;
+  public readonly inputManager = new InputManager(gameConfig.inputBindings);
+
+  public constructor() {
+    super('starter');
+  }
+
+  public create(): void {
+    const { width, height } = this.scale;
+    this.cameras.main.setBackgroundColor(gameConfig.theme.background);
+
+    this.add
+      .text(width / 2, height * 0.32, gameConfig.name, {
+        color: gameConfig.theme.text,
+        fontFamily: 'system-ui, sans-serif',
+        fontSize: '32px',
+        fontStyle: 'bold',
+      })
+      .setOrigin(0.5);
+
+    this.statusText = this.add
+      .text(width / 2, height * 0.49, 'Your game starts here.', {
+        color: gameConfig.theme.accent,
+        fontFamily: 'system-ui, sans-serif',
+        fontSize: '22px',
+      })
+      .setOrigin(0.5);
+
+    this.player = this.add.circle(width / 2, height * 0.62, 18, 0xfbbf24);
+    this.add
+      .text(width / 2, height * 0.82, 'Move with Arrow keys / WASD or a gamepad stick', {
+        color: '#94a3b8',
+        fontFamily: 'system-ui, sans-serif',
+        fontSize: '16px',
+      })
+      .setOrigin(0.5);
+
+    if (import.meta.env.DEV) {
+      window.__AI_GAME_STATE__ = () => ({ x: this.player?.x ?? 0, y: this.player?.y ?? 0 });
+    }
+
+    this.add
+      .text(width / 2, height * 0.68, 'Press any key or tap to begin', {
+        color: '#94a3b8',
+        fontFamily: 'system-ui, sans-serif',
+        fontSize: '16px',
+      })
+      .setOrigin(0.5);
+
+    this.input.keyboard?.on('keydown', this.handleStart, this);
+    this.input.on('pointerdown', this.handleStart, this);
+    this.input.keyboard?.on('keydown', (event: KeyboardEvent) =>
+      this.inputManager.setKey(event.code, true),
+    );
+    this.input.keyboard?.on('keyup', (event: KeyboardEvent) =>
+      this.inputManager.setKey(event.code, false),
+    );
+    window.addEventListener('blur', this.clearInput);
+    document.addEventListener('visibilitychange', this.clearInput);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.handleShutdown, this);
+  }
+
+  public update(): void {
+    if (document.hidden || !document.hasFocus()) {
+      this.inputManager.clear();
+      return;
+    }
+    let gamepads: readonly (Gamepad | null)[] = [];
+    try {
+      gamepads = navigator.getGamepads?.() ?? [];
+    } catch {
+      // Insecure contexts or browser permissions can block the Gamepad API.
+    }
+    this.inputManager.update(gamepads);
+    const speed = 220;
+    const delta = this.game.loop.delta / 1000;
+    const horizontal =
+      Number(this.inputManager.action('right').held) -
+      Number(this.inputManager.action('left').held);
+    const vertical =
+      Number(this.inputManager.action('down').held) - Number(this.inputManager.action('up').held);
+    if (this.player) {
+      this.player.x = Phaser.Math.Clamp(
+        this.player.x + horizontal * speed * delta,
+        20,
+        this.scale.width - 20,
+      );
+      this.player.y = Phaser.Math.Clamp(
+        this.player.y + vertical * speed * delta,
+        20,
+        this.scale.height - 20,
+      );
+      this.player.x = Phaser.Math.Clamp(
+        this.player.x + this.inputManager.axis(0) * speed * delta,
+        20,
+        this.scale.width - 20,
+      );
+      this.player.y = Phaser.Math.Clamp(
+        this.player.y + this.inputManager.axis(1) * speed * delta,
+        20,
+        this.scale.height - 20,
+      );
+    }
+    if (this.inputManager.action('confirm').pressed) this.handleStart();
+  }
+
+  private handleShutdown(): void {
+    window.removeEventListener('blur', this.clearInput);
+    document.removeEventListener('visibilitychange', this.clearInput);
+    this.inputManager.clear();
+    if (import.meta.env.DEV) delete window.__AI_GAME_STATE__;
+  }
+
+  private readonly clearInput = (): void => {
+    this.inputManager.clear();
+  };
+
+  private handleStart(): void {
+    this.statusText?.setText('Ready for your first scene!');
+  }
+}

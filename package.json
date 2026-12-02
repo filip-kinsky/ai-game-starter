@@ -1,0 +1,38 @@
+{
+  "name": "ai-game-starter",
+  "private": true,
+  "version": "0.1.0",
+  "description": "A small, mobile-first Phaser 4 game starter for AI-assisted development.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "check": "npm run typecheck && npm run lint && npm run test",
+    "dev:lan": "vite --host 0.0.0.0",
+    "test:e2e:ui": "playwright test --ui",
+    "skills:sync": "node .github/skills/sync-skills.mjs"
+  },
+  "dependencies": {
+    "phaser": "^4.2.1",
+    "vite-plugin-pwa": "^1.0.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0",
+    "@types/node": "^22.15.0",
+    "@typescript-eslint/eslint-plugin": "^8.46.0",
+    "@typescript-eslint/parser": "^8.46.0",
+    "eslint": "^9.39.0",
+    "prettier": "^3.6.2",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.2",
+    "vitest": "^4.0.15"
+  }
+}

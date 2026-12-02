@@ -1,0 +1,28 @@
+import type Phaser from 'phaser';
+import type { Binding } from '../core/input/InputManager';
+
+export const gameConfig = {
+  name: 'AI Game Starter',
+  shortName: 'AI Game',
+  description: 'A mobile-first Phaser 4 game starter.',
+  version: '0.1.0',
+  width: 960,
+  height: 540,
+  orientation: 'landscape' as const,
+  theme: { background: 0x0b1020, accent: '#7dd3fc', text: '#e2e8f0' },
+  inputActions: ['move', 'jump', 'pause'] as const,
+  inputBindings: {
+    confirm: { keys: ['Enter', 'Space'], buttons: [0] },
+    cancel: { keys: ['Escape'], buttons: [1] },
+    pause: { keys: ['Escape', 'KeyP'], buttons: [9] },
+    up: { keys: ['ArrowUp', 'KeyW'], buttons: [12] },
+    down: { keys: ['ArrowDown', 'KeyS'], buttons: [13] },
+    left: { keys: ['ArrowLeft', 'KeyA'], buttons: [14] },
+    right: { keys: ['ArrowRight', 'KeyD'], buttons: [15] },
+  } satisfies Record<string, Binding>,
+  audio: { enabledByDefault: true, musicVolume: 0.7, sfxVolume: 0.9 },
+  saveNamespace: 'ai-game-starter',
+};
+
+export type GameConfig = typeof gameConfig;
+export type GameScene = Phaser.Scene;

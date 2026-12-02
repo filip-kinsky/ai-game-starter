@@ -1,0 +1,11 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+playwright/.cache/
+.agents/skills/
+.env
+.env.*
+!.env.example
+.DS_Store
+.pwa-test/
