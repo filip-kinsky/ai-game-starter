@@ -42,7 +42,12 @@ export default defineConfig({
           { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { navigateFallback: 'index.html' },
+      workbox: {
+        navigateFallback: 'index.html',
+        globPatterns: [
+          '**/*.{js,css,html,ico,png,svg,webp,jpg,jpeg,wav,mp3,ogg,glb,gltf,bin,wasm,json,webmanifest}',
+        ],
+      },
     }),
   ],
 });
