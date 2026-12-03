@@ -4,6 +4,7 @@ test-results/
 playwright-report/
 playwright/.cache/
 .agents/skills/
+.claude/skills/
 .env
 .env.*
 !.env.example

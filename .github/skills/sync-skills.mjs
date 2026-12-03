@@ -39,12 +39,18 @@ export async function syncSkills(source, target, log = console) {
   return { synced, skipped };
 }
 
+export async function syncProjectSkills(root, log = console) {
+  const source = join(root, '.github', 'skills');
+  for (const agent of ['.agents', '.claude']) {
+    const target = join(root, agent, 'skills');
+    const result = await syncSkills(source, target, log);
+    log.log(
+      `Synced ${result.synced} skills to ${target}${result.skipped ? `; skipped ${result.skipped} user-authored skills` : ''}`,
+    );
+  }
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const root = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..');
-  const source = join(root, '.github', 'skills');
-  const target = join(root, '.agents', 'skills');
-  const result = await syncSkills(source, target);
-  console.log(
-    `Synced ${result.synced} skills to ${target}${result.skipped ? `; skipped ${result.skipped} user-authored skills` : ''}`,
-  );
+  await syncProjectSkills(root);
 }

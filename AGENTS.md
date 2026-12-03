@@ -24,7 +24,7 @@ Do not call a feature complete because it compiles. Keep tests deterministic and
 
 ## Skills
 
-Skills live in `.github/skills/<name>/SKILL.md`. Use `welcome` as the entry point, then route to the smallest skill that matches the request. Load references or scripts only when needed. For native Codex discovery, run `npm run skills:sync` to generate the `.agents/skills/` copy; edit only the canonical definitions.
+Skills live in `.github/skills/<name>/SKILL.md`. Use `welcome` as the entry point, then route to the smallest skill that matches the request. Load references or scripts only when needed. Run `npm run skills:sync` to copy them to `.agents/skills/` for Codex and `.claude/skills/` for Claude Code; edit only the canonical definitions.
 
 For Phaser-specific API work, consult the pinned [official Phaser 4.2.1 skills](https://github.com/phaserjs/phaser/tree/v4.2.1/skills) as needed.
 

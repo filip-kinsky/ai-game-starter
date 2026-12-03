@@ -34,7 +34,7 @@ Star Patrol is an example game generated with the `build-demo-game` workflow. Th
 
 ```bash
 npm ci
-npm run skills:sync  # Needed for native Codex skill discovery
+npm run skills:sync  # Make skills discoverable by Codex and Claude Code
 npm run dev
 ```
 

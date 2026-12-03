@@ -19,7 +19,7 @@ Understand the request, propose a small change, implement it, run focused checks
 - `publish-game` supports validation-only mode as well as an explicitly approved GitHub Pages publication. `optimize-game` measures before changing performance-sensitive code.
 - `learn-code` explains the actual repository to beginners; `save-checkpoint` recommends a safe Git checkpoint; `update-toolkit` applies upstream changes selectively; `validate-toolkit` runs isolated maintainer acceptance.
 
-Project skills live in `.github/skills/` and are synchronized to `.agents/skills/` with `npm run skills:sync`. The sync marker protects user-authored skill directories. Copilot uses the canonical `.github/skills/` location; Codex discovery depends on the synchronized location supported by the current harness.
+Project skills live in `.github/skills/` and are synchronized to `.agents/skills/` for Codex and `.claude/skills/` for Claude Code with `npm run skills:sync`. The sync marker protects user-authored skill directories. Copilot uses the canonical `.github/skills/` location. Start a fresh agent session after syncing and verify discovery in the agent you use.
 
 ## Safety and scope
 

@@ -2,7 +2,7 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { syncSkills } from '../../.github/skills/sync-skills.mjs';
+import { syncProjectSkills, syncSkills } from '../../.github/skills/sync-skills.mjs';
 
 const required = [
   'welcome',
@@ -66,6 +66,31 @@ describe('agent skills', () => {
       const second = await syncSkills(source, target, { warn: () => undefined });
       expect(second.synced).toBe(1);
       expect(await readFile(join(target, 'generated', 'SKILL.md'), 'utf8')).toBe('generated-v2');
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+  it('makes project skills available to both Codex and Claude without replacing user skills', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'ai-game-skills-cli-'));
+    try {
+      const source = join(root, '.github', 'skills');
+      await mkdir(join(source, 'welcome'), { recursive: true });
+      await writeFile(join(source, 'welcome', 'SKILL.md'), 'shared skill');
+      await mkdir(join(source, 'custom'));
+      await writeFile(join(source, 'custom', 'SKILL.md'), 'canonical skill');
+      for (const agent of ['.agents', '.claude']) {
+        await mkdir(join(root, agent, 'skills', 'custom'), { recursive: true });
+        await writeFile(join(root, agent, 'skills', 'custom', 'SKILL.md'), 'user skill');
+      }
+      await syncProjectSkills(root, { warn: () => undefined, log: () => undefined });
+      for (const agent of ['.agents', '.claude']) {
+        expect(await readFile(join(root, agent, 'skills', 'welcome', 'SKILL.md'), 'utf8')).toBe(
+          'shared skill',
+        );
+        expect(await readFile(join(root, agent, 'skills', 'custom', 'SKILL.md'), 'utf8')).toBe(
+          'user skill',
+        );
+      }
     } finally {
       await rm(root, { recursive: true, force: true });
     }
