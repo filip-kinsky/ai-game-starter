@@ -54,6 +54,19 @@ describe('InputManager', () => {
     expect(input.axis(1)).toBe(0);
   });
 
+  it('exposes semantic movement and aiming vectors with dead zones and digital controls', () => {
+    const input = new InputManager(gameConfig.inputBindings);
+    input.setKey('ArrowRight', true);
+    input.update([
+      { connected: true, axes: [0.1, -0.5, 0.7, -0.8], buttons: [] } as unknown as Gamepad,
+    ]);
+    expect(input.vector('move')).toEqual({ x: 1, y: -0.5 });
+    expect(input.vector('aim')).toEqual({ x: 0.7, y: -0.8 });
+    input.clear();
+    expect(input.vector('move')).toEqual({ x: 0, y: 0 });
+    expect(input.vector('aim')).toEqual({ x: 0, y: 0 });
+  });
+
   it('exports safe bindings and ignores invalid persisted mappings', () => {
     const input = new InputManager({ jump: { keys: ['Space'], buttons: [0] } });
     input.setBindings({

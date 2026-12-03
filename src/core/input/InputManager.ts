@@ -98,6 +98,15 @@ export class InputManager {
     return Math.abs(value) <= this.deadZone ? 0 : value;
   }
 
+  /** Left stick and directional actions control movement; the right stick controls aim. */
+  vector(name: 'move' | 'aim'): { x: number; y: number } {
+    if (name === 'aim') return { x: this.axis(2), y: this.axis(3) };
+    const horizontal = Number(this.action('right').held) - Number(this.action('left').held);
+    const vertical = Number(this.action('down').held) - Number(this.action('up').held);
+    const clamp = (value: number): number => Math.max(-1, Math.min(1, value));
+    return { x: clamp(horizontal + this.axis(0)), y: clamp(vertical + this.axis(1)) };
+  }
+
   clear(): void {
     this.keys.clear();
     this.touchActions.clear();

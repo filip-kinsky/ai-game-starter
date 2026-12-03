@@ -100,29 +100,15 @@ export class StarterScene extends Phaser.Scene {
     if (this.session.state !== 'playing') return;
     const speed = 220;
     const delta = this.game.loop.delta / 1000;
-    const horizontal =
-      Number(this.inputManager.action('right').held) -
-      Number(this.inputManager.action('left').held);
-    const vertical =
-      Number(this.inputManager.action('down').held) - Number(this.inputManager.action('up').held);
+    const movement = this.inputManager.vector('move');
     if (this.player) {
       this.player.x = Phaser.Math.Clamp(
-        this.player.x + horizontal * speed * delta,
+        this.player.x + movement.x * speed * delta,
         20,
         this.scale.width - 20,
       );
       this.player.y = Phaser.Math.Clamp(
-        this.player.y + vertical * speed * delta,
-        20,
-        this.scale.height - 20,
-      );
-      this.player.x = Phaser.Math.Clamp(
-        this.player.x + this.inputManager.axis(0) * speed * delta,
-        20,
-        this.scale.width - 20,
-      );
-      this.player.y = Phaser.Math.Clamp(
-        this.player.y + this.inputManager.axis(1) * speed * delta,
+        this.player.y + movement.y * speed * delta,
         20,
         this.scale.height - 20,
       );

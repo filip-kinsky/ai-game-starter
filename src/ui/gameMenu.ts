@@ -1,4 +1,5 @@
 import { GameSession, type SessionState } from '../core/session/GameSession';
+import type { BindingMap } from '../core/input/InputManager';
 
 export type MenuAction = 'start' | 'pause' | 'resume' | 'restart';
 
@@ -17,6 +18,7 @@ export interface GameMenuOptions {
   title?: string;
   onAction?: (action: MenuAction) => void;
   navigator?: Pick<Navigator, 'getGamepads'>;
+  getBindings?: () => BindingMap;
   pollIntervalMs?: number;
 }
 
@@ -100,16 +102,27 @@ export function mountGameMenu(options: GameMenuOptions): GameMenuHandle {
       buttons[index] === true && state.previous[index] !== true;
     const actions = actionsForState(options.session.state);
     state.focusedIndex = normalizeFocusedIndex(state.focusedIndex, actions.length);
+    let bindings: BindingMap | undefined;
+    try {
+      bindings = options.getBindings?.();
+    } catch {
+      // Input bindings are optional; retain standard controller behavior if unavailable.
+    }
+    const buttonsFor = (action: string, fallback: number): number[] => {
+      const configured = bindings?.[action];
+      return configured ? configured.buttons : [fallback];
+    };
+    const pressedAny = (indices: number[]): boolean => indices.some((index) => pressed(index));
     let changed = false;
-    if (pressed(12) || pressed(14)) {
+    if (pressedAny(buttonsFor('up', 12)) || pressedAny(buttonsFor('left', 14))) {
       state.focusedIndex = (state.focusedIndex + actions.length - 1) % actions.length;
       changed = true;
     }
-    if (pressed(13) || pressed(15)) {
+    if (pressedAny(buttonsFor('down', 13)) || pressedAny(buttonsFor('right', 15))) {
       state.focusedIndex = (state.focusedIndex + 1) % actions.length;
       changed = true;
     }
-    if (pressed(0) && actions[state.focusedIndex]) {
+    if (pressedAny(buttonsFor('confirm', 0)) && actions[state.focusedIndex]) {
       const action = actions[state.focusedIndex];
       if (applyMenuAction(options.session, action)) {
         options.onAction?.(action);

@@ -55,6 +55,7 @@ if (gameMenuContainer) {
   mountGameMenu({
     container: gameMenuContainer,
     session: starterScene.session,
+    getBindings: () => starterScene.inputManager.bindings(),
     onAction: () => {
       starterScene.syncStatus();
     },

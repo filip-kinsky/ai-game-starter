@@ -220,7 +220,7 @@ test.describe('starter shell', () => {
     await page.getByRole('button', { name: 'Controller diagnostics' }).click();
     await expect(page.getByText('Playwright Standard Pad')).toBeVisible();
     await expect(page.getByText('Current buttons: 0')).toBeVisible();
-    await page.getByRole('button', { name: 'Map selected action' }).click();
+    await page.getByRole('button', { name: 'Map selected action' }).click({ force: true });
     await page.evaluate(() =>
       (
         window as typeof window & { __setSimulatedButton: (value: boolean) => void }
@@ -230,6 +230,76 @@ test.describe('starter shell', () => {
     await page.reload();
     await page.getByRole('button', { name: 'Controller diagnostics' }).click();
     await expect(page.getByText('Current buttons: 1')).toBeVisible();
+  });
+
+  test('uses remapped down binding to navigate the paused menu', async ({ page }, testInfo) => {
+    test.skip(
+      testInfo.project.name === 'mobile-chrome',
+      'Mobile emulation does not expose a focused document for Gamepad polling.',
+    );
+    await page.addInitScript(() => {
+      const pressed = new Set<number>();
+      Object.defineProperty(window, '__setRemappedMenuButton', {
+        value: (button: number, value: boolean) =>
+          value ? pressed.add(button) : pressed.delete(button),
+      });
+      Object.defineProperty(navigator, 'getGamepads', {
+        value: () => [
+          {
+            id: 'Remapped Menu Pad',
+            index: 0,
+            connected: true,
+            mapping: 'standard',
+            axes: [0, 0],
+            buttons: Array.from({ length: 16 }, (_, index) => ({
+              pressed: pressed.has(index),
+              value: pressed.has(index) ? 1 : 0,
+            })),
+          },
+        ],
+      });
+    });
+    await page.goto('./');
+    await page.bringToFront();
+    await page.getByRole('button', { name: 'Controller diagnostics' }).click();
+    await page.getByLabel('Action to map').selectOption('down');
+    await page.getByRole('button', { name: 'Map selected action' }).click({ force: true });
+    await page.evaluate(() =>
+      (
+        window as typeof window & {
+          __setRemappedMenuButton: (button: number, value: boolean) => void;
+        }
+      ).__setRemappedMenuButton(2, true),
+    );
+    await expect(page.getByText('Current buttons: 2')).toBeVisible({ timeout: 2_000 });
+    await page.evaluate(() =>
+      (
+        window as typeof window & {
+          __setRemappedMenuButton: (button: number, value: boolean) => void;
+        }
+      ).__setRemappedMenuButton(2, false),
+    );
+    await page.getByRole('button', { name: 'Controller diagnostics' }).click({ force: true });
+
+    const menu = page.locator('#game-menu');
+    await menu.getByRole('menuitem', { name: 'Start' }).click();
+    await menu.getByRole('menuitem', { name: 'Pause' }).click();
+    await expect(menu).toContainText('State: paused');
+    await page.evaluate(() =>
+      (
+        window as typeof window & {
+          __setRemappedMenuButton: (button: number, value: boolean) => void;
+        }
+      ).__setRemappedMenuButton(2, false),
+    );
+    await page.evaluate(() =>
+      (
+        window as typeof window & {
+          __setRemappedMenuButton: (button: number, value: boolean) => void;
+        }
+      ).__setRemappedMenuButton(2, true),
+    );
+    await expect(menu.getByRole('menuitem', { name: 'Restart' })).toHaveAttribute('tabindex', '0');
   });
 
   test('uses gamepad confirm and D-pad navigation for paused menu actions', async ({ page }) => {
