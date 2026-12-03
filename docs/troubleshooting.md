@@ -11,4 +11,4 @@
 - **Touch controls cover the game:** On a coarse-pointer device, use **Hide touch controls**. The toggle releases held touch actions; use **Show touch controls** to restore them. A physical controller can therefore be used without leaving touch buttons over gameplay.
 - **GitHub Pages fails or shows missing files:** Check the workflow result and Pages source settings. Run the production subpath test described in [maintainer.md](maintainer.md), then verify the deployed URL only after an approved publication.
 - **An installed game shows an old version:** Reload at a safe point using the update notice. If it persists, inspect the site's service workers and storage in browser settings; clearing site data can remove saved games.
-- **A game made from an older template needs an update:** Review the `update-toolkit` skill and compare upstream changes before selectively applying them. Back up or commit the working game first.
+- **A game made from an older template needs an update:** Use the [selective update guide](updating-toolkit.md) and the `update-toolkit` skill to review upstream changes before applying them. Back up or commit the working game first.
