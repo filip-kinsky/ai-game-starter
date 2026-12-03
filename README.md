@@ -24,21 +24,28 @@ Star Patrol is an example game generated with the `build-demo-game` workflow. Th
 
 ## Prerequisites
 
-- Current Node.js LTS and npm
-- Git
-- VS Code (recommended)
-- A Chromium-based browser for local playtesting
-- GitHub Copilot or OpenAI Codex (optional, but central to the guided workflow)
+- [Node.js LTS](https://nodejs.org/) (includes npm) and [Git](https://git-scm.com/install/)
+- [VS Code](https://code.visualstudio.com/) and a Chromium-based browser
+- GitHub Copilot, OpenAI Codex, or Claude Code for the guided workflow
 
 ## Quick start
 
-```bash
-npm ci
-npm run skills:sync  # Make skills discoverable by Codex and Claude Code
-npm run dev
-```
+1. On GitHub, click **Use this template** and create a repository for your game.
+2. Clone your new repository and open its folder in VS Code. Install the recommended extensions if prompted.
+3. Open a terminal in the folder and run:
 
-Open the local URL printed by Vite. Start with the minimal shell, then ask your coding agent to run `welcome` or describe the game you want to make. The agent should update the real repository files, keep the game playable, and run relevant checks after each small change.
+   ```bash
+   npm ci
+   npm run skills:sync  # Make skills discoverable by Codex and Claude Code
+   npm run dev
+   ```
+
+4. Open the local URL printed by Vite to play the starter sandbox.
+5. Open Copilot Chat in agent mode, or start Codex or Claude Code. Ask it `welcome`, then choose to build the guided demo or create your own game.
+6. Describe changes to your agent, playtest the game, and save working versions with Git. Try: “Add new enemies and difficulty levels.”
+7. When ready, follow [publishing](docs/publishing.md) to deploy your game. Open its HTTPS link in Android Chrome, install it from the browser menu, and share the link with friends.
+
+For browser tests, install Chromium once with `npx playwright install chromium`.
 
 Useful checks:
 
@@ -50,6 +57,24 @@ npm run test:e2e
 ```
 
 For a first guided experience, ask the agent to invoke `build-demo-game`. For a new game, invoke `new-game`; for a Babylon.js conversion, invoke `create-3d-game`. These workflows are documented in [docs/agent-workflows.md](docs/agent-workflows.md).
+
+## Common tasks
+
+Ask your agent in plain English, or name the relevant skill:
+
+| Goal                       | Example request                                                              | Skill                              |
+| -------------------------- | ---------------------------------------------------------------------------- | ---------------------------------- |
+| Start a game               | “I want a racing game controlled with a gamepad.”                            | `new-game`                         |
+| Build a 3D game            | “Create a 3D game where I explore an island.”                                | `create-3d-game`                   |
+| Add features               | “Add new enemies and difficulty levels.”                                     | `iterate-game`                     |
+| Create or find art         | “Generate a spaceship sprite.” / “Find a freely available racing car model.” | `generate-sprites` / `find-assets` |
+| Add sound                  | “Create music and sound effects.”                                            | `generate-audio`                   |
+| Playtest                   | “Launch the game and test it in a browser.”                                  | `playtest-game`                    |
+| Test a phone or controller | “Help me test on my phone.” / “Why is my gamepad not working?”               | `test-on-phone` / `debug-game`     |
+| Learn or save progress     | “Explain collision detection.” / “Save the current working version.”         | `learn-code` / `save-checkpoint`   |
+| Publish                    | “Publish a new version of my game.”                                          | `publish-game`                     |
+
+See the [skill and workflow guide](docs/agent-workflows.md) for more options.
 
 ## Repository map
 
