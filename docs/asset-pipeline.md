@@ -16,10 +16,12 @@ This writes a procedural 32×32 spaceship to `sprites/ship.png` and a 320×180 s
 node tools/generate-audio.mjs --output public/assets
 ```
 
-This writes short mono 44.1 kHz 16-bit PCM WAV files (`laser.wav`, `hit.wav`, and `confirm.wav`) under `audio/sfx/`. The tones are deliberately simple and can be replaced with authored or more expressive procedural sounds later.
+This writes short mono 44.1 kHz 16-bit PCM WAV files (`laser.wav`, `hit.wav`, and `confirm.wav`) under the output directory’s `sfx/` folder (for this command, `public/assets/sfx/`). The tones are deliberately simple and can be replaced with authored or more expressive procedural sounds later.
 
 ## Provenance and production use
 
 Generated assets are original output from local code. Record generator version, seed, and any edits in the asset manifest or pull request. Inspect generated files in the game and test production URLs before publishing. Keep assets small for mobile and do not treat these placeholders as a complete art direction.
+
+The generators overwrite files with the same names in their output directories. Use a separate output directory when experimenting, then copy reviewed files into the game. See [the asset guide](../ASSETS.md) for engine imports, spritesheets, tilemaps, filtering, 3D models, caching, and licensing.
 
 The generator functions are exported for deterministic unit tests; the command-line interface is the supported developer workflow. Both scripts accept absolute or relative output paths and work on Windows, macOS, and Linux Node.js installations.
