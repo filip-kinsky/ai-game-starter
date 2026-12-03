@@ -40,10 +40,24 @@ test.describe('starter shell', () => {
     const install = page.locator('#pwa-install');
     await expect(install).toBeVisible();
     await expect(install.getByRole('status')).toBeHidden();
-    await install.getByRole('button', { name: 'Install game' }).click();
+    const installButton = install.getByRole('button', { name: 'Install game' });
+    const beforeButton = await installButton.boundingBox();
+    await installButton.click();
     await expect(install.getByRole('status')).toContainText(
       /Install|browser prompt is unavailable/,
     );
+    const afterButton = await installButton.boundingBox();
+    expect(afterButton?.y).toBe(beforeButton?.y);
+    const diagnostics = await page.locator('#diagnostics-toggle').boundingBox();
+    expect(afterButton && diagnostics).toBeTruthy();
+    expect(
+      afterButton!.x + afterButton!.width <= diagnostics!.x ||
+        diagnostics!.x + diagnostics!.width <= afterButton!.x ||
+        afterButton!.y + afterButton!.height <= diagnostics!.y ||
+        diagnostics!.y + diagnostics!.height <= afterButton!.y,
+    ).toBe(true);
+    await installButton.click();
+    await expect(install.getByRole('status')).toBeHidden();
   });
 
   test('runs the sandbox session through accessible start, pause, and restart controls', async ({
@@ -54,8 +68,10 @@ test.describe('starter shell', () => {
     await expect(menu.getByRole('menuitem', { name: 'Start' })).toBeVisible();
     await menu.getByRole('menuitem', { name: 'Start' }).click();
     await expect(menu).toContainText('State: playing');
+    await expect(menu).toHaveClass(/is-playing/);
     const menuRect = await menu.boundingBox();
     const viewport = page.viewportSize();
+    expect(menuRect?.width ?? 999).toBeLessThan(160);
     expect((menuRect?.x ?? 0) + (menuRect?.width ?? 0)).toBeGreaterThan(
       (viewport?.width ?? 0) - 24,
     );
@@ -206,9 +222,15 @@ test.describe('starter shell', () => {
     expect(metrics.canvas?.width).toBeGreaterThan(0);
     expect(metrics.canvas?.height).toBeGreaterThan(0);
     const controlsRect = await page.locator('#touch-controls').boundingBox();
-    const diagnosticsRect = await page
-      .getByRole('button', { name: 'Controller diagnostics' })
-      .boundingBox();
+    const utilityRects = await Promise.all(
+      ['#diagnostics-toggle', '#touch-toggle', '#pwa-install', '#audio-toggle'].map(
+        async (selector) => ({
+          selector,
+          rect: await page.locator(selector).boundingBox(),
+        }),
+      ),
+    );
+    const diagnosticsRect = utilityRects[0].rect;
     if (controlsRect) {
       expect(diagnosticsRect).not.toBeNull();
       expect(
@@ -218,6 +240,30 @@ test.describe('starter shell', () => {
           diagnosticsRect!.y + diagnosticsRect!.height <= controlsRect.y,
       ).toBe(true);
     }
+    const visibleUtilities = utilityRects.filter(
+      (item): item is { selector: string; rect: NonNullable<typeof item.rect> } =>
+        item.rect !== null,
+    );
+    for (let index = 0; index < visibleUtilities.length; index += 1) {
+      for (let next = index + 1; next < visibleUtilities.length; next += 1) {
+        const first = visibleUtilities[index].rect;
+        const second = visibleUtilities[next].rect;
+        expect(
+          first.x + first.width <= second.x ||
+            second.x + second.width <= first.x ||
+            first.y + first.height <= second.y ||
+            second.y + second.height <= first.y,
+        ).toBe(true);
+      }
+    }
+    const installButton = page.locator('#pwa-install button');
+    const beforeInstall = await installButton.boundingBox();
+    await installButton.click();
+    await expect(page.locator('#pwa-install [role="status"]')).toBeVisible();
+    const afterInstall = await installButton.boundingBox();
+    expect(afterInstall?.y).toBe(beforeInstall?.y);
+    await installButton.click();
+    await expect(page.locator('#pwa-install [role="status"]')).toBeHidden();
   });
 
   test('moves the sandbox with opt-in touch controls on a coarse pointer', async ({ page }) => {

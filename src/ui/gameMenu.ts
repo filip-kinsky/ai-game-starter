@@ -38,6 +38,8 @@ export function mountGameMenu(options: GameMenuOptions): GameMenuHandle {
   const refresh = (): void => {
     const document = options.container.ownerDocument;
     options.container.replaceChildren();
+    options.container.dataset.state = options.session.state;
+    options.container.classList.toggle('is-playing', options.session.state === 'playing');
     options.container.setAttribute('role', 'menu');
     options.container.setAttribute('aria-label', options.title ?? 'Game menu');
     const heading = document.createElement('h2');

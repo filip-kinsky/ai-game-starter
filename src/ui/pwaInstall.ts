@@ -36,6 +36,10 @@ export function mountPwaInstallPrompt(options: PwaInstallOptions): PwaInstallHan
   };
   const onClick = async (): Promise<void> => {
     if (!deferred) {
+      if (!status.hidden) {
+        status.hidden = true;
+        return;
+      }
       status.hidden = false;
       status.textContent = installPromptMessage(false);
       return;

@@ -149,6 +149,7 @@ function render(
   for (const gamepad of gamepads) {
     const description = describeController(gamepad, deadZone);
     const section = document.createElement('section');
+    section.setAttribute('data-gamepad-index', String(gamepad.index));
     section.append(addText(document, 'h3', description.identity));
     section.append(addText(document, 'p', `Mapping: ${description.mapping}`));
     section.append(addText(document, 'p', `Dead zone: ${description.deadZone}`));
@@ -202,6 +203,7 @@ interface MappingState {
   action: string;
   focusedLabel?: string;
   message?: string;
+  controllerSignature?: string;
 }
 
 function appendMappingControls(
@@ -233,6 +235,7 @@ function appendMappingControls(
   });
   const button = document.createElement('button');
   button.type = 'button';
+  button.setAttribute('aria-label', 'Map selected action');
   button.textContent = state.capturing ? 'Press a controller button…' : 'Map selected action';
   button.addEventListener('click', () => {
     state.capturing = true;
@@ -244,32 +247,15 @@ function appendMappingControls(
   section.append(
     addText(document, 'p', `Current buttons: ${currentBinding?.buttons.join(', ') || 'none'}`),
   );
-  if (state.capturing) {
-    const current = safeGamepads(options.navigator ?? globalThis.navigator);
-    const pressed = capturePressedButton(current, state.previous);
-    if (pressed) {
-      options.inputManager.remap(state.action, {
-        ...options.inputManager.bindings()[state.action],
-        buttons: [pressed.button],
-      });
-      if (options.storage)
-        options.storage.save(
-          options.mappingStorageKey ?? 'input-bindings',
-          options.inputManager.bindings(),
-        );
-      state.capturing = false;
-      state.message = `${state.action} mapped to button ${pressed.button}.`;
-    } else
-      section.append(
-        addText(
-          document,
-          'p',
-          'Press a controller button to assign it. Disconnecting cancels capture safely.',
-        ),
-      );
-  }
+  if (state.capturing)
+    section.append(
+      addText(
+        document,
+        'p',
+        'Press a controller button to assign it. Disconnecting cancels capture safely.',
+      ),
+    );
   if (state.message) section.append(addText(document, 'p', state.message));
-  state.previous = snapshotGamepads(safeGamepads(options.navigator ?? globalThis.navigator));
   root.append(section);
   if (state.focusedLabel) {
     const focused = root.querySelector(
@@ -277,6 +263,33 @@ function appendMappingControls(
     ) as HTMLElement | null;
     focused?.focus();
   }
+}
+
+function updateLiveValues(
+  root: HTMLElement,
+  gamepads: readonly (Gamepad | null)[],
+  deadZone: number,
+): void {
+  gamepads.forEach((gamepad) => {
+    if (!gamepad) return;
+    const section = root.querySelector<HTMLElement>(`[data-gamepad-index="${gamepad.index}"]`);
+    if (!section) return;
+    const description = describeController(gamepad, deadZone);
+    section.querySelectorAll<HTMLElement>('[aria-label="Live axes"] li').forEach((item, index) => {
+      if (description.axes[index]) item.textContent = description.axes[index];
+    });
+    section
+      .querySelectorAll<HTMLElement>('[aria-label="Live buttons"] li')
+      .forEach((item, index) => {
+        if (description.buttons[index]) item.textContent = description.buttons[index];
+      });
+    section.querySelectorAll<HTMLElement>('[role="progressbar"]').forEach((meter, index) => {
+      const value = gamepad.axes[index] ?? 0;
+      const normalized = Math.max(0, Math.min(1, (value + 1) / 2));
+      meter.setAttribute('aria-valuenow', value.toFixed(2));
+      meter.textContent = `Axis ${index}: ${value.toFixed(2)} |${'·'.repeat(Math.round(normalized * 20))}●${'·'.repeat(20 - Math.round(normalized * 20))}| dead zone ±${deadZone.toFixed(2)}`;
+    });
+  });
 }
 
 function snapshotGamepads(
@@ -320,9 +333,38 @@ export function mountControllerDiagnostics(
     );
     options.inputManager.setBindings(saved);
   }
-  const refresh = (): void => render(options, options.container, state);
+  const refresh = (): void => {
+    render(options, options.container, state);
+    state.previous = snapshotGamepads(safeGamepads(options.navigator ?? globalThis.navigator));
+    state.controllerSignature = controllerSignature(
+      safeGamepads(options.navigator ?? globalThis.navigator),
+    );
+  };
   refresh();
-  if (interval > 0) timer = setInterval(refresh, interval);
+  if (interval > 0)
+    timer = setInterval(() => {
+      const current = safeGamepads(options.navigator ?? globalThis.navigator);
+      const pressed = state.capturing ? capturePressedButton(current, state.previous) : null;
+      let structuralChange = controllerSignature(current) !== state.controllerSignature;
+      if (pressed && options.inputManager) {
+        options.inputManager.remap(state.action, {
+          ...options.inputManager.bindings()[state.action],
+          buttons: [pressed.button],
+        });
+        if (options.storage)
+          options.storage.save(
+            options.mappingStorageKey ?? 'input-bindings',
+            options.inputManager.bindings(),
+          );
+        state.capturing = false;
+        state.message = `${state.action} mapped to button ${pressed.button}.`;
+        structuralChange = true;
+      }
+      updateLiveValues(options.container, current, clampDeadZone(options.deadZone ?? 0.2));
+      state.previous = snapshotGamepads(current);
+      state.controllerSignature = controllerSignature(current);
+      if (structuralChange) refresh();
+    }, interval);
   return {
     refresh,
     destroy: () => {
@@ -330,4 +372,12 @@ export function mountControllerDiagnostics(
       options.container.replaceChildren();
     },
   };
+}
+
+function controllerSignature(gamepads: readonly (Gamepad | null)[]): string {
+  return gamepads
+    .map((gamepad) =>
+      gamepad ? `${gamepad.index}:${gamepad.id}:${gamepad.connected !== false}` : 'none',
+    )
+    .join('|');
 }
