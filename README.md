@@ -10,6 +10,18 @@ Use one repository per game. Keep a playable version running while an AI coding 
 
 The baseline stack is TypeScript, Vite, Phaser 4, `vite-plugin-pwa`, Vitest, Playwright Test, ESLint, Prettier, and GitHub Pages.
 
+## Demo: Star Patrol
+
+Star Patrol is an example game generated with the `build-demo-game` workflow. These screenshots show the generated game; the starter itself begins with a minimal sandbox.
+
+**Desktop gameplay**
+
+![Star Patrol gameplay on desktop, showing the ship, an enemy, and the game menu](docs/screenshots/star-patrol-desktop.png)
+
+**Landscape play with touch controls**
+
+![Star Patrol in landscape with on-screen directional and action controls](docs/screenshots/star-patrol-touch.png)
+
 ## Prerequisites
 
 - Current Node.js LTS and npm
