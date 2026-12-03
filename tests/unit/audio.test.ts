@@ -43,6 +43,12 @@ describe('AudioManager', () => {
 });
 
 describe('audio settings persistence', () => {
+  it('uses the game configuration when there is no saved preference', () => {
+    const storage = { load: () => null } as unknown as GameStorage;
+    const settings = loadAudioSettings(storage, { music: 0.2, sfx: 0.4, muted: true });
+    expect([settings.music, settings.sfx, settings.muted]).toEqual([0.2, 0.4, true]);
+  });
+
   it('uses defaults when saved data has an unexpected shape', () => {
     const storage = { load: () => null } as unknown as GameStorage;
     const settings = loadAudioSettings(storage);

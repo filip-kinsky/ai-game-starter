@@ -9,9 +9,15 @@ interface SavedAudioSettings {
   muted: boolean;
 }
 
-export function loadAudioSettings(storage: GameStorage): AudioSettings {
+export function loadAudioSettings(
+  storage: GameStorage,
+  defaults: SavedAudioSettings = { music: 0.7, sfx: 0.9, muted: false },
+): AudioSettings {
   const saved = storage.load<unknown>(STORAGE_KEY, null);
   const settings = new AudioSettings();
+  settings.music = defaults.music;
+  settings.sfx = defaults.sfx;
+  settings.muted = defaults.muted;
   if (saved && typeof saved === 'object') {
     const values = saved as Partial<SavedAudioSettings>;
     if (typeof values.music === 'number' && Number.isFinite(values.music))

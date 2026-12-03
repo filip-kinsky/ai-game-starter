@@ -43,6 +43,11 @@ test.describe('starter shell', () => {
     await expect(menu.getByRole('menuitem', { name: 'Start' })).toBeVisible();
     await menu.getByRole('menuitem', { name: 'Start' }).click();
     await expect(menu).toContainText('State: playing');
+    const menuRect = await menu.boundingBox();
+    const viewport = page.viewportSize();
+    expect((menuRect?.x ?? 0) + (menuRect?.width ?? 0)).toBeGreaterThan(
+      (viewport?.width ?? 0) - 24,
+    );
     await page.keyboard.press('KeyP');
     await expect(menu).toContainText('State: paused');
     const pausedPosition = await page.evaluate(() => window.__AI_GAME_STATE__?.());
@@ -97,7 +102,7 @@ test.describe('starter shell', () => {
         window as typeof window & { __setSimulatedButton: (value: boolean) => void }
       ).__setSimulatedButton(true),
     );
-    await expect(page.getByText('confirm mapped to button 1')).toBeVisible({ timeout: 2_000 });
+    await expect(page.getByText('Current buttons: 1')).toBeVisible({ timeout: 2_000 });
     await page.reload();
     await page.getByRole('button', { name: 'Controller diagnostics' }).click();
     await expect(page.getByText('Current buttons: 1')).toBeVisible();
@@ -174,6 +179,7 @@ test.describe('starter shell', () => {
   });
 
   test('fits a landscape mobile viewport without horizontal scrolling', async ({ page }) => {
+    await page.setViewportSize({ width: 840, height: 390 });
     await page.goto('./');
     await expect(page.locator('#game canvas')).toBeVisible();
     const metrics = await page.evaluate(() => ({
@@ -188,6 +194,64 @@ test.describe('starter shell', () => {
     expect(metrics.scrollHeight).toBeLessThanOrEqual(metrics.viewportHeight + 1);
     expect(metrics.canvas?.width).toBeGreaterThan(0);
     expect(metrics.canvas?.height).toBeGreaterThan(0);
+    const controlsRect = await page.locator('#touch-controls').boundingBox();
+    const diagnosticsRect = await page
+      .getByRole('button', { name: 'Controller diagnostics' })
+      .boundingBox();
+    if (controlsRect) {
+      expect(diagnosticsRect).not.toBeNull();
+      expect(
+        controlsRect.x + controlsRect.width <= diagnosticsRect!.x ||
+          diagnosticsRect!.x + diagnosticsRect!.width <= controlsRect.x ||
+          controlsRect.y + controlsRect.height <= diagnosticsRect!.y ||
+          diagnosticsRect!.y + diagnosticsRect!.height <= controlsRect.y,
+      ).toBe(true);
+    }
+  });
+
+  test('moves the sandbox with opt-in touch controls on a coarse pointer', async ({ page }) => {
+    test.skip(Boolean(process.env.E2E_PRODUCTION), 'Uses the development state hook.');
+    await page.goto('./');
+    test.skip(
+      !(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)),
+      'Touch controls are shown for coarse pointers.',
+    );
+    const controls = page.locator('#touch-controls');
+    await expect(controls).toBeVisible();
+    const controlsRect = await controls.boundingBox();
+    const diagnosticsRect = await page
+      .getByRole('button', { name: 'Controller diagnostics' })
+      .boundingBox();
+    expect(
+      controlsRect &&
+        diagnosticsRect &&
+        (controlsRect.x + controlsRect.width <= diagnosticsRect.x ||
+          diagnosticsRect.x + diagnosticsRect.width <= controlsRect.x ||
+          controlsRect.y + controlsRect.height <= diagnosticsRect.y ||
+          diagnosticsRect.y + diagnosticsRect.height <= controlsRect.y),
+    ).toBe(true);
+    const touchToggle = page.getByRole('button', { name: 'Hide touch controls' });
+    await touchToggle.click();
+    await expect(controls).toBeHidden();
+    await page.getByRole('button', { name: 'Show touch controls' }).click();
+    await expect(controls).toBeVisible();
+    await controls
+      .locator('[data-action="confirm"]')
+      .dispatchEvent('pointerdown', { pointerType: 'touch' });
+    await page.waitForTimeout(100);
+    await controls
+      .locator('[data-action="confirm"]')
+      .dispatchEvent('pointerup', { pointerType: 'touch' });
+    const before = await page.evaluate(() => window.__AI_GAME_STATE__?.());
+    await controls
+      .locator('[data-action="right"]')
+      .dispatchEvent('pointerdown', { pointerType: 'touch' });
+    await page.waitForTimeout(150);
+    await controls
+      .locator('[data-action="right"]')
+      .dispatchEvent('pointerup', { pointerType: 'touch' });
+    const after = await page.evaluate(() => window.__AI_GAME_STATE__?.());
+    expect(after?.x).toBeGreaterThan(before?.x ?? 0);
   });
 
   test('keeps running when browser policy blocks gamepad access', async ({ page }) => {

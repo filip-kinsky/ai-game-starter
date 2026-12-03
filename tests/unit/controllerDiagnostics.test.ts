@@ -74,6 +74,33 @@ describe('controller diagnostics', () => {
     expect(capturePressedButton([], [released])).toBeNull();
     expect(capturePressedButton([released], [pressed])).toBeNull();
   });
+
+  it('renders an accessible live axis visualization with dead-zone context', () => {
+    const container = fakeElement('section');
+    const diagnostics = mountControllerDiagnostics({
+      container,
+      navigator: {
+        getGamepads: () => [
+          {
+            id: 'Axis Pad',
+            index: 0,
+            connected: true,
+            mapping: 'standard',
+            buttons: [],
+            axes: [0.65, -0.1],
+            timestamp: 0,
+          } as unknown as Gamepad,
+        ],
+      },
+      isSecureContext: true,
+      deadZone: 0.2,
+      pollIntervalMs: 0,
+    });
+    expect(container.textContent).toContain('Live axis visualization');
+    expect(container.textContent).toContain('Axis 0: 0.65');
+    expect(container.textContent).toContain('dead zone ±0.20');
+    diagnostics.destroy();
+  });
 });
 
 type FakeElement = HTMLElement & { children: FakeElement[]; attributes: Record<string, string> };

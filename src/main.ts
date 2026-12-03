@@ -7,6 +7,7 @@ import { GameStorage } from './core/storage/GameStorage';
 import { loadAudioSettings, mountAudioSettings } from './ui/settings';
 import { GameSession } from './core/session/GameSession';
 import { mountGameMenu } from './ui/gameMenu';
+import { mountTouchControls } from './ui/touchControls';
 
 const storage = new GameStorage(
   `${gameConfig.saveNamespace}:${new URL(import.meta.env.BASE_URL, window.location.href).pathname}`,
@@ -30,6 +31,21 @@ const config: Phaser.Types.Core.GameConfig = {
 };
 
 new Phaser.Game(config);
+
+const touchContainer = document.querySelector<HTMLElement>('#touch-controls');
+const touchControls = touchContainer
+  ? mountTouchControls({ container: touchContainer, input: starterScene.inputManager })
+  : undefined;
+const touchToggle = document.querySelector<HTMLButtonElement>('#touch-toggle');
+if (touchToggle && touchContainer && touchControls) {
+  touchToggle.addEventListener('click', () => {
+    const hidden = touchContainer.hidden;
+    if (!hidden) touchControls.release();
+    touchContainer.hidden = !hidden;
+    touchToggle.setAttribute('aria-pressed', String(hidden));
+    touchToggle.textContent = hidden ? 'Hide touch controls' : 'Show touch controls';
+  });
+}
 
 const gameMenuContainer = document.querySelector<HTMLElement>('#game-menu');
 if (gameMenuContainer) {
@@ -61,7 +77,14 @@ if (diagnosticsToggle && diagnosticsContainer) {
   });
 }
 
-const audio = new AudioManager(undefined, loadAudioSettings(storage));
+const audio = new AudioManager(
+  undefined,
+  loadAudioSettings(storage, {
+    music: gameConfig.audio.musicVolume,
+    sfx: gameConfig.audio.sfxVolume,
+    muted: !gameConfig.audio.enabledByDefault,
+  }),
+);
 const audioToggle = document.querySelector<HTMLButtonElement>('#audio-toggle');
 const audioContainer = document.querySelector<HTMLElement>('#audio-settings');
 if (audioToggle && audioContainer) {

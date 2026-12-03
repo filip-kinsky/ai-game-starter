@@ -25,7 +25,6 @@ export default defineConfig({
     },
     VitePWA({
       registerType: 'prompt',
-      includeAssets: ['favicon.svg'],
       manifest: {
         name: gameConfig.name,
         short_name: gameConfig.shortName,

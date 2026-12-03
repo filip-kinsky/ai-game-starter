@@ -79,4 +79,25 @@ describe('InputManager', () => {
     ).not.toThrow();
     expect(input.bindings().fire.buttons).toEqual([0]);
   });
+
+  it('accepts virtual touch actions through the same semantic state', () => {
+    const input = new InputManager({ right: { keys: [], buttons: [] } });
+    input.setTouch('right', true);
+    input.update([]);
+    expect(input.action('right')).toEqual({ held: true, pressed: true, released: false });
+    input.setTouch('right', false);
+    input.update([]);
+    expect(input.action('right').released).toBe(true);
+  });
+
+  it('reports only connected controller identity and mapping', () => {
+    const input = new InputManager({});
+    expect(
+      input.connectedControllers([
+        { index: 2, id: 'Pad', mapping: 'standard', connected: true } as Gamepad,
+        { index: 3, id: 'Gone', mapping: '', connected: false } as Gamepad,
+        null,
+      ]),
+    ).toEqual([{ index: 2, id: 'Pad', mapping: 'standard' }]);
+  });
 });

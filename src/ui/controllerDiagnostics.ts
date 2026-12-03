@@ -152,6 +152,7 @@ function render(
     section.append(addText(document, 'h3', description.identity));
     section.append(addText(document, 'p', `Mapping: ${description.mapping}`));
     section.append(addText(document, 'p', `Dead zone: ${description.deadZone}`));
+    section.append(createAxisVisualization(document, gamepad, deadZone));
     const axes = document.createElement('ul');
     axes.setAttribute('aria-label', 'Live axes');
     description.axes.forEach((axis) => axes.append(addText(document, 'li', axis)));
@@ -170,6 +171,29 @@ function render(
     ),
   );
   appendMappingControls(options, root, state);
+}
+
+function createAxisVisualization(
+  document: Document,
+  gamepad: Gamepad,
+  deadZone: number,
+): HTMLElement {
+  const group = document.createElement('section');
+  group.setAttribute('aria-label', 'Live axis visualization');
+  const heading = addText(document, 'h4', 'Live axis visualization');
+  group.append(heading);
+  gamepad.axes.forEach((value, index) => {
+    const meter = document.createElement('div');
+    const normalized = Math.max(0, Math.min(1, (value + 1) / 2));
+    meter.setAttribute('role', 'progressbar');
+    meter.setAttribute('aria-label', `Axis ${index}; dead zone ±${deadZone.toFixed(2)}`);
+    meter.setAttribute('aria-valuemin', '-1');
+    meter.setAttribute('aria-valuemax', '1');
+    meter.setAttribute('aria-valuenow', value.toFixed(2));
+    meter.textContent = `Axis ${index}: ${value.toFixed(2)} |${'·'.repeat(Math.round(normalized * 20))}●${'·'.repeat(20 - Math.round(normalized * 20))}| dead zone ±${deadZone.toFixed(2)}`;
+    group.append(meter);
+  });
+  return group;
 }
 
 interface MappingState {

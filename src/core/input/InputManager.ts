@@ -11,9 +11,16 @@ export interface ActionState {
   released: boolean;
 }
 
+export interface ControllerInfo {
+  index: number;
+  id: string;
+  mapping: string;
+}
+
 /** Engine-independent semantic input. Call update once per game frame. */
 export class InputManager {
   private keys = new Set<string>();
+  private touchActions = new Set<string>();
   private states = new Map<string, ActionState>();
   private axes: number[] = [];
   private bindingMap: Record<string, Binding>;
@@ -27,6 +34,22 @@ export class InputManager {
   setKey(code: string, down: boolean): void {
     if (down) this.keys.add(code);
     else this.keys.delete(code);
+  }
+
+  setTouch(action: string, down: boolean): void {
+    if (!this.bindingMap[action]) return;
+    if (down) this.touchActions.add(action);
+    else this.touchActions.delete(action);
+  }
+
+  connectedControllers(gamepads: readonly (Gamepad | null)[]): ControllerInfo[] {
+    return gamepads
+      .filter((pad): pad is Gamepad => pad !== null && pad.connected !== false)
+      .map((pad) => ({
+        index: pad.index,
+        id: pad.id || 'Unnamed controller',
+        mapping: pad.mapping || 'unknown',
+      }));
   }
 
   remap(action: string, binding: Binding): void {
@@ -59,6 +82,7 @@ export class InputManager {
     for (const [action, binding] of Object.entries(this.bindingMap)) {
       const previous = this.states.get(action)?.held ?? false;
       const held =
+        this.touchActions.has(action) ||
         binding.keys.some((key) => this.keys.has(key)) ||
         pads.some((pad) => binding.buttons.some((button) => pad.buttons[button]?.pressed));
       this.states.set(action, { held, pressed: held && !previous, released: !held && previous });
@@ -76,6 +100,7 @@ export class InputManager {
 
   clear(): void {
     this.keys.clear();
+    this.touchActions.clear();
     this.axes = [];
   }
 }

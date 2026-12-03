@@ -23,3 +23,5 @@ Ask whether the developer wants guided (default) or autonomous acceptance mode. 
 10. Invoke `save-checkpoint`. In guided mode invoke `publish-game` only after explicit approval; in autonomous mode use its validation-only path unless publication credentials and approval exist.
 
 At each phase report files changed, command results, screenshot evidence, and what remains unverified. Keep generated demo work separate from the canonical template during `validate-toolkit`.
+
+During visual playtesting, verify the score, health, and other HUD elements remain readable and are not covered by starter menus, touch controls, safe-area cutouts, or update notices at desktop and landscape phone sizes. Fix the reusable starter if its default layout causes the overlap.

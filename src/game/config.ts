@@ -10,7 +10,6 @@ export const gameConfig = {
   height: 540,
   orientation: 'landscape' as const,
   theme: { background: 0x0b1020, accent: '#7dd3fc', text: '#e2e8f0' },
-  inputActions: ['move', 'jump', 'pause'] as const,
   inputBindings: {
     confirm: { keys: ['Enter', 'Space'], buttons: [0] },
     cancel: { keys: ['Escape'], buttons: [1] },
