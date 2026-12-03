@@ -91,6 +91,102 @@ test.describe('starter shell', () => {
     await expect(menu).toContainText('State: playing');
   });
 
+  test('does not start the title session when Escape is pressed', async ({ page }) => {
+    await page.goto('./');
+    const menu = page.locator('#game-menu');
+    await expect(menu).toContainText('State: title');
+    await page.keyboard.press('Escape');
+    await expect(menu).toContainText('State: title');
+    await menu.getByRole('menuitem', { name: 'Start' }).click();
+    await expect(menu).toContainText('State: playing');
+  });
+
+  test('keeps gamepad confirm usable after restarting from the pause menu', async ({ page }) => {
+    await page.addInitScript(() => {
+      const pressed = new Set<number>();
+      Object.defineProperty(navigator, 'getGamepads', {
+        value: () => [
+          {
+            id: 'Restart Focus Pad',
+            index: 0,
+            connected: true,
+            mapping: 'standard',
+            axes: [0, 0],
+            buttons: Array.from({ length: 16 }, (_, index) => ({
+              pressed: pressed.has(index),
+              value: pressed.has(index) ? 1 : 0,
+            })),
+          },
+        ],
+      });
+      Object.defineProperty(window, '__setRestartFocusButton', {
+        value: (button: number, value: boolean) =>
+          value ? pressed.add(button) : pressed.delete(button),
+      });
+    });
+    await page.goto('./');
+    const menu = page.locator('#game-menu');
+    await menu.getByRole('menuitem', { name: 'Start' }).click();
+    await expect(menu).toContainText('State: playing');
+    await menu.getByRole('menuitem', { name: 'Pause' }).click();
+    await expect(menu).toContainText('State: paused');
+
+    const setButton = (button: number, value: boolean) =>
+      page.evaluate(
+        ({ button: index, value: next }) => {
+          (
+            window as typeof window & {
+              __setRestartFocusButton: (button: number, value: boolean) => void;
+            }
+          ).__setRestartFocusButton(index, next);
+        },
+        { button, value },
+      );
+
+    await setButton(13, true);
+    await page.waitForTimeout(150);
+    await setButton(13, false);
+    await setButton(0, true);
+    await page.waitForTimeout(150);
+    await setButton(0, false);
+    await expect(menu).toContainText('State: playing');
+
+    await setButton(0, true);
+    await page.waitForTimeout(150);
+    await setButton(0, false);
+    await expect(menu).toContainText('State: paused');
+  });
+
+  test('resets the player on restart but preserves position on resume', async ({ page }) => {
+    await page.goto('./');
+    const menu = page.locator('#game-menu');
+    await menu.getByRole('menuitem', { name: 'Start' }).click();
+    await expect(menu).toContainText('State: playing');
+
+    const initial = await page.evaluate(() => window.__AI_GAME_STATE__?.());
+    await page.keyboard.down('ArrowRight');
+    await page.waitForTimeout(150);
+    await page.keyboard.up('ArrowRight');
+    const moved = await page.evaluate(() => window.__AI_GAME_STATE__?.());
+    expect(moved?.x).toBeGreaterThan(initial?.x ?? 0);
+
+    await menu.getByRole('menuitem', { name: 'Pause' }).click();
+    await expect(menu).toContainText('State: paused');
+    const paused = await page.evaluate(() => window.__AI_GAME_STATE__?.());
+    await menu.getByRole('menuitem', { name: 'Resume' }).click();
+    await expect(menu).toContainText('State: playing');
+    const resumed = await page.evaluate(() => window.__AI_GAME_STATE__?.());
+    expect(resumed).toEqual(paused);
+
+    await menu.getByRole('menuitem', { name: 'Pause' }).click();
+    await expect(menu).toContainText('State: paused');
+    await menu.getByRole('menuitem', { name: 'Restart' }).click();
+    await expect(menu).toContainText('State: playing');
+    const restarted = await page.evaluate(() => window.__AI_GAME_STATE__?.());
+    expect(restarted?.x).toBeCloseTo(initial?.x ?? 0, 0);
+    expect(restarted?.y).toBeCloseTo(initial?.y ?? 0, 0);
+  });
+
   test('maps a simulated controller button and restores it after reload', async ({ page }) => {
     test.skip(
       Boolean(process.env.E2E_PRODUCTION),

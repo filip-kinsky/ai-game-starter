@@ -6,6 +6,11 @@ export function canPollGamepad(document: Pick<Document, 'hidden' | 'hasFocus'>):
   return !document.hidden && document.hasFocus();
 }
 
+export function normalizeFocusedIndex(index: number, actionCount: number): number {
+  if (actionCount <= 0) return 0;
+  return Math.min(Math.max(index, 0), actionCount - 1);
+}
+
 export interface GameMenuOptions {
   container: HTMLElement;
   session: GameSession;
@@ -49,6 +54,7 @@ export function mountGameMenu(options: GameMenuOptions): GameMenuHandle {
     status.textContent = `Score: ${options.session.score}. High score: ${options.session.highScore}. State: ${options.session.state}.`;
     options.container.append(heading, status);
     const actions = actionsForState(options.session.state);
+    state.focusedIndex = normalizeFocusedIndex(state.focusedIndex, actions.length);
     actions.forEach((action, index) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -93,6 +99,7 @@ export function mountGameMenu(options: GameMenuOptions): GameMenuHandle {
     const pressed = (index: number): boolean =>
       buttons[index] === true && state.previous[index] !== true;
     const actions = actionsForState(options.session.state);
+    state.focusedIndex = normalizeFocusedIndex(state.focusedIndex, actions.length);
     let changed = false;
     if (pressed(12) || pressed(14)) {
       state.focusedIndex = (state.focusedIndex + actions.length - 1) % actions.length;

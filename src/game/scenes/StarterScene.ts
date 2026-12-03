@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { gameConfig } from '../config';
+import { gameConfig, isPauseKey } from '../config';
 import { InputManager } from '../../core/input/InputManager';
 import { GameSession } from '../../core/session/GameSession';
 import { GameStorage } from '../../core/storage/GameStorage';
@@ -8,6 +8,7 @@ export class StarterScene extends Phaser.Scene {
   public readonly session: GameSession;
   private statusText?: Phaser.GameObjects.Text;
   private player?: Phaser.GameObjects.Arc;
+  private unsubscribeRestart?: () => void;
   public readonly inputManager = new InputManager(gameConfig.inputBindings);
 
   public constructor(session?: GameSession) {
@@ -57,7 +58,9 @@ export class StarterScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    this.input.keyboard?.on('keydown', this.handleStart, this);
+    this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
+      if (!isPauseKey(event.code)) this.handleStart();
+    });
     this.input.on('pointerdown', this.handleStart, this);
     this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
       if (event.code === 'KeyP') {
@@ -73,6 +76,7 @@ export class StarterScene extends Phaser.Scene {
     window.addEventListener('blur', this.clearInput);
     document.addEventListener('visibilitychange', this.clearInput);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.handleShutdown, this);
+    this.unsubscribeRestart = this.session.onRestart(() => this.resetPlayerPosition());
   }
 
   public update(): void {
@@ -126,10 +130,17 @@ export class StarterScene extends Phaser.Scene {
   }
 
   private handleShutdown(): void {
+    this.unsubscribeRestart?.();
+    this.unsubscribeRestart = undefined;
     window.removeEventListener('blur', this.clearInput);
     document.removeEventListener('visibilitychange', this.clearInput);
     this.inputManager.clear();
     if (import.meta.env.DEV) delete window.__AI_GAME_STATE__;
+  }
+
+  private resetPlayerPosition(): void {
+    if (!this.player) return;
+    this.player.setPosition(this.scale.width / 2, this.scale.height * 0.62);
   }
 
   private readonly clearInput = (): void => {

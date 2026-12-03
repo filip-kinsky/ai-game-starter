@@ -9,6 +9,7 @@ export class GameSession {
   private readonly scoreKey: string;
   private best: number;
   private listeners = new Set<() => void>();
+  private restartListeners = new Set<() => void>();
   state: SessionState = 'title';
   score = 0;
 
@@ -26,6 +27,11 @@ export class GameSession {
   onChange(listener: () => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
+  }
+
+  onRestart(listener: () => void): () => void {
+    this.restartListeners.add(listener);
+    return () => this.restartListeners.delete(listener);
   }
 
   start(): boolean {
@@ -62,6 +68,7 @@ export class GameSession {
     if (!['title', 'paused', 'game-over', 'victory'].includes(this.state)) return false;
     this.score = 0;
     this.state = 'playing';
+    this.restartListeners.forEach((listener) => listener());
     this.notify();
     return true;
   }

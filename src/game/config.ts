@@ -29,5 +29,9 @@ export const gameConfig = {
   saveNamespace: 'ai-game-starter',
 };
 
+export function isPauseKey(code: string): boolean {
+  return gameConfig.inputBindings.pause.keys.includes(code);
+}
+
 export type GameConfig = typeof gameConfig;
 export type GameScene = Phaser.Scene;

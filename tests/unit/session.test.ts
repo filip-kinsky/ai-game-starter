@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { GameSession } from '../../src/core/session/GameSession';
 import { GameStorage } from '../../src/core/storage/GameStorage';
 import { applyMenuAction } from '../../src/ui/gameMenu';
-import { canPollGamepad } from '../../src/ui/gameMenu';
+import { canPollGamepad, normalizeFocusedIndex } from '../../src/ui/gameMenu';
+import { isPauseKey } from '../../src/game/config';
 
 function storage(): GameStorage {
   const data = new Map<string, string>();
@@ -23,6 +24,12 @@ function storage(): GameStorage {
 }
 
 describe('GameSession', () => {
+  it('does not treat pause keys as title start keys', () => {
+    expect(isPauseKey('Escape')).toBe(true);
+    expect(isPauseKey('KeyP')).toBe(true);
+    expect(isPauseKey('Enter')).toBe(false);
+  });
+
   it('transitions through title, play, pause, game-over, victory, and restart', () => {
     const session = new GameSession(storage());
     expect(session.state).toBe('title');
@@ -64,6 +71,21 @@ describe('GameSession', () => {
     expect(session.highScore).toBe(42);
   });
 
+  it('notifies restart listeners without notifying them on resume', () => {
+    const session = new GameSession(storage());
+    let restarts = 0;
+    session.onRestart(() => {
+      restarts += 1;
+    });
+    session.start();
+    session.pause();
+    session.resume();
+    expect(restarts).toBe(0);
+    session.pause();
+    session.restart();
+    expect(restarts).toBe(1);
+  });
+
   it('maps semantic menu actions for keyboard or gamepad callers', () => {
     const session = new GameSession(storage());
     expect(applyMenuAction(session, 'start')).toBe(true);
@@ -76,5 +98,11 @@ describe('GameSession', () => {
     expect(canPollGamepad({ hidden: true, hasFocus: () => true })).toBe(false);
     expect(canPollGamepad({ hidden: false, hasFocus: () => false })).toBe(false);
     expect(canPollGamepad({ hidden: false, hasFocus: () => true })).toBe(true);
+  });
+
+  it('normalizes menu focus when the action list shrinks', () => {
+    expect(normalizeFocusedIndex(1, 1)).toBe(0);
+    expect(normalizeFocusedIndex(3, 2)).toBe(1);
+    expect(normalizeFocusedIndex(-1, 2)).toBe(0);
   });
 });
