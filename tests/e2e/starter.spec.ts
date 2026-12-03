@@ -158,6 +158,7 @@ test.describe('starter shell', () => {
   });
 
   test('resets the player on restart but preserves position on resume', async ({ page }) => {
+    test.skip(Boolean(process.env.E2E_PRODUCTION), 'Uses the development state hook.');
     await page.goto('./');
     const menu = page.locator('#game-menu');
     await menu.getByRole('menuitem', { name: 'Start' }).click();
