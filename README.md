@@ -2,7 +2,7 @@
 
 An AI-first, browser-first starter for building small TypeScript games with Phaser, progressive web app support, automated tests, and gamepad-friendly controls.
 
-> Status: the repository is being assembled from the project definition. Commands and folders described here are the intended starter contract; check the current source and `package.json` before relying on an optional feature.
+> The starter includes a playable sandbox and workflows for building games with AI coding agents. See the documentation for setup and device testing.
 
 ## What this starter is for
 
