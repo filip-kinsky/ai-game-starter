@@ -122,7 +122,11 @@ export function mountGameMenu(options: GameMenuOptions): GameMenuHandle {
       state.focusedIndex = (state.focusedIndex + 1) % actions.length;
       changed = true;
     }
-    if (pressedAny(buttonsFor('confirm', 0)) && actions[state.focusedIndex]) {
+    if (
+      options.session.state !== 'playing' &&
+      pressedAny(buttonsFor('confirm', 0)) &&
+      actions[state.focusedIndex]
+    ) {
       const action = actions[state.focusedIndex];
       if (applyMenuAction(options.session, action)) {
         options.onAction?.(action);

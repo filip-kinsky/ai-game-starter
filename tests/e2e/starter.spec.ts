@@ -101,7 +101,7 @@ test.describe('starter shell', () => {
     await expect(menu).toContainText('State: playing');
   });
 
-  test('keeps gamepad confirm usable after restarting from the pause menu', async ({ page }) => {
+  test('gamepad confirm does not pause gameplay after restarting', async ({ page }) => {
     await page.addInitScript(() => {
       const pressed = new Set<number>();
       Object.defineProperty(navigator, 'getGamepads', {
@@ -150,10 +150,15 @@ test.describe('starter shell', () => {
     await page.waitForTimeout(150);
     await setButton(0, false);
     await expect(menu).toContainText('State: playing');
+    await page.waitForTimeout(200);
 
     await setButton(0, true);
-    await page.waitForTimeout(150);
+    await page.waitForTimeout(200);
     await setButton(0, false);
+    await expect(menu).toContainText('State: playing');
+    await setButton(9, true);
+    await page.waitForTimeout(150);
+    await setButton(9, false);
     await expect(menu).toContainText('State: paused');
   });
 
