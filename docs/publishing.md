@@ -10,6 +10,8 @@ The Vite build uses relative URLs so the artifact can work at a repository subpa
 
 The service worker precaches common image, audio, model, and web asset types from the production build. Workbox applies a default per-file size limit; check build warnings and test offline access to your actual assets after adding new files or formats.
 
+Save data uses versioned `localStorage`, scoped to the game and its deployed path. Browser storage can be unavailable or full, and private browsing or site-data clearing can discard saves. The storage helper returns a fallback or `false` when access fails; the starter does not currently show a save-failure warning. Browsers can also evict offline caches, so a player may need to reconnect before a later offline session.
+
 On an Android phone, open the HTTPS URL in Chrome and use the browser's install or add-to-home-screen option when available. An update notification lets the player choose when to reload; browsers may delay updates or evict cached data.
 
 Autonomous acceptance does not require remote deployment: serve and test the generated artifact locally.
