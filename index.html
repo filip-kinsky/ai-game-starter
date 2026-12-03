@@ -162,6 +162,17 @@
       #touch-controls[hidden] {
         display: none !important;
       }
+      #pwa-install {
+        position: fixed;
+        left: max(0.75rem, env(safe-area-inset-left));
+        bottom: max(3.5rem, calc(env(safe-area-inset-bottom) + 2.75rem));
+        z-index: 4;
+        max-width: min(20rem, calc(100vw - 2rem));
+      }
+      #pwa-install p {
+        margin: 0.35rem 0;
+        font-size: 0.8rem;
+      }
     </style>
   </head>
   <body>
@@ -169,6 +180,7 @@
     <section id="game-menu" aria-label="Game menu"></section>
     <section id="touch-controls" aria-label="Touch game controls"></section>
     <button id="touch-toggle" type="button" aria-pressed="true">Hide touch controls</button>
+    <aside id="pwa-install" aria-label="PWA installation"></aside>
     <small id="game-version" aria-label="Game version"></small>
     <button id="diagnostics-toggle" type="button" aria-expanded="false">
       Controller diagnostics

@@ -13,6 +13,12 @@ export const gameConfig = {
   inputBindings: {
     confirm: { keys: ['Enter', 'Space'], buttons: [0] },
     cancel: { keys: ['Escape'], buttons: [1] },
+    start: { keys: [], buttons: [9] },
+    select: { keys: [], buttons: [8] },
+    leftShoulder: { keys: [], buttons: [4] },
+    rightShoulder: { keys: [], buttons: [5] },
+    leftTrigger: { keys: [], buttons: [6] },
+    rightTrigger: { keys: [], buttons: [7] },
     pause: { keys: ['Escape', 'KeyP'], buttons: [9] },
     up: { keys: ['ArrowUp', 'KeyW'], buttons: [12] },
     down: { keys: ['ArrowDown', 'KeyS'], buttons: [13] },

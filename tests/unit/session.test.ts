@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GameSession } from '../../src/core/session/GameSession';
 import { GameStorage } from '../../src/core/storage/GameStorage';
 import { applyMenuAction } from '../../src/ui/gameMenu';
+import { canPollGamepad } from '../../src/ui/gameMenu';
 
 function storage(): GameStorage {
   const data = new Map<string, string>();
@@ -69,5 +70,11 @@ describe('GameSession', () => {
     expect(applyMenuAction(session, 'pause')).toBe(true);
     expect(applyMenuAction(session, 'resume')).toBe(true);
     expect(applyMenuAction(session, 'restart')).toBe(false);
+  });
+
+  it('does not poll menu gamepads while hidden or unfocused', () => {
+    expect(canPollGamepad({ hidden: true, hasFocus: () => true })).toBe(false);
+    expect(canPollGamepad({ hidden: false, hasFocus: () => false })).toBe(false);
+    expect(canPollGamepad({ hidden: false, hasFocus: () => true })).toBe(true);
   });
 });

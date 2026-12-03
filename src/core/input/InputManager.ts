@@ -102,6 +102,13 @@ export class InputManager {
     this.keys.clear();
     this.touchActions.clear();
     this.axes = [];
+    for (const [action, state] of this.states) {
+      this.states.set(action, {
+        held: false,
+        pressed: false,
+        released: state.held,
+      });
+    }
   }
 }
 

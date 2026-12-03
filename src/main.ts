@@ -8,6 +8,7 @@ import { loadAudioSettings, mountAudioSettings } from './ui/settings';
 import { GameSession } from './core/session/GameSession';
 import { mountGameMenu } from './ui/gameMenu';
 import { mountTouchControls } from './ui/touchControls';
+import { mountPwaInstallPrompt } from './ui/pwaInstall';
 
 const storage = new GameStorage(
   `${gameConfig.saveNamespace}:${new URL(import.meta.env.BASE_URL, window.location.href).pathname}`,
@@ -46,6 +47,8 @@ if (touchToggle && touchContainer && touchControls) {
     touchToggle.textContent = hidden ? 'Hide touch controls' : 'Show touch controls';
   });
 }
+const installContainer = document.querySelector<HTMLElement>('#pwa-install');
+if (installContainer) mountPwaInstallPrompt({ container: installContainer });
 
 const gameMenuContainer = document.querySelector<HTMLElement>('#game-menu');
 if (gameMenuContainer) {

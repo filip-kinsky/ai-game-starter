@@ -16,8 +16,28 @@ describe('InputManager', () => {
     input.update([]);
     expect(input.action('jump')).toEqual({ held: true, pressed: false, released: false });
     input.clear();
-    input.update([]);
     expect(input.action('jump')).toEqual({ held: false, pressed: false, released: true });
+    input.update([]);
+    expect(input.action('jump')).toEqual({ held: false, pressed: false, released: false });
+  });
+
+  it('immediately exposes a release transition when input is cleared', () => {
+    const input = new InputManager({ jump: { keys: ['Space'], buttons: [0] } });
+    input.setKey('Space', true);
+    input.update([]);
+    input.clear();
+    expect(input.action('jump')).toEqual({ held: false, pressed: false, released: true });
+    input.update([]);
+    expect(input.action('jump')).toEqual({ held: false, pressed: false, released: false });
+  });
+
+  it('provides standard gamepad start, select, shoulder, and trigger actions', () => {
+    expect(gameConfig.inputBindings.start.buttons).toEqual([9]);
+    expect(gameConfig.inputBindings.select.buttons).toEqual([8]);
+    expect(gameConfig.inputBindings.leftShoulder.buttons).toEqual([4]);
+    expect(gameConfig.inputBindings.rightShoulder.buttons).toEqual([5]);
+    expect(gameConfig.inputBindings.leftTrigger.buttons).toEqual([6]);
+    expect(gameConfig.inputBindings.rightTrigger.buttons).toEqual([7]);
   });
 
   it('reads gamepad buttons and remaps them', () => {

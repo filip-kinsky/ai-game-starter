@@ -2,6 +2,10 @@ import { GameSession, type SessionState } from '../core/session/GameSession';
 
 export type MenuAction = 'start' | 'pause' | 'resume' | 'restart';
 
+export function canPollGamepad(document: Pick<Document, 'hidden' | 'hasFocus'>): boolean {
+  return !document.hidden && document.hasFocus();
+}
+
 export interface GameMenuOptions {
   container: HTMLElement;
   session: GameSession;
@@ -68,6 +72,10 @@ export function mountGameMenu(options: GameMenuOptions): GameMenuHandle {
   };
   const state = { focusedIndex: 0, previous: [] as boolean[] };
   const pollGamepad = (): void => {
+    if (!canPollGamepad(options.container.ownerDocument)) {
+      state.previous = [];
+      return;
+    }
     let pad: Gamepad | null = null;
     try {
       pad =

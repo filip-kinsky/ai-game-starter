@@ -35,6 +35,17 @@ test.describe('starter shell', () => {
     await expect(page.getByRole('heading', { name: 'Controller diagnostics' })).toBeHidden();
   });
 
+  test('shows graceful PWA installation guidance', async ({ page }) => {
+    await page.goto('./');
+    const install = page.locator('#pwa-install');
+    await expect(install).toBeVisible();
+    await expect(install.getByRole('status')).toBeHidden();
+    await install.getByRole('button', { name: 'Install game' }).click();
+    await expect(install.getByRole('status')).toContainText(
+      /Install|browser prompt is unavailable/,
+    );
+  });
+
   test('runs the sandbox session through accessible start, pause, and restart controls', async ({
     page,
   }) => {
