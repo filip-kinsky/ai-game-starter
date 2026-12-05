@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b1020" />
+    <meta name="description" content="Defend the frontier in a tiny arcade patrol." />
+    <title>Star Patrol</title>
+    <style>
+      :root,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        background: #0b1020;
+        color: #e2e8f0;
+      }
+      body {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      #game {
+        width: 100vw;
+        height: 100dvh;
+        overflow: hidden;
+      }
+      #game canvas {
+        display: block;
+        max-width: 100vw;
+        max-height: 100dvh;
+      }
+      #diagnostics-toggle {
+        position: fixed;
+        right: 0.75rem;
+        bottom: max(0.75rem, env(safe-area-inset-bottom));
+        right: max(0.75rem, env(safe-area-inset-right));
+        z-index: 4;
+      }
+      #audio-toggle {
+        position: fixed;
+        left: 0.75rem;
+        bottom: max(0.75rem, env(safe-area-inset-bottom));
+        left: max(0.75rem, env(safe-area-inset-left));
+        z-index: 4;
+      }
+      #audio-settings {
+        position: fixed;
+        inset: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+          max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+        z-index: 3;
+        overflow: auto;
+        padding: 1rem;
+        background: rgb(17 24 39 / 98%);
+      }
+      #audio-settings label {
+        display: block;
+        margin: 1rem 0 0.25rem;
+      }
+      #game-version {
+        position: fixed;
+        right: 0.75rem;
+        top: 0.75rem;
+        color: #94a3b8;
+        font: 0.75rem system-ui;
+      }
+      .pwa-update {
+        position: fixed;
+        top: 0.75rem;
+        right: 0.75rem;
+        z-index: 4;
+      }
+      #controller-diagnostics {
+        position: fixed;
+        inset: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+          max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+        z-index: 3;
+        overflow: auto;
+        padding: 1rem;
+        background: rgb(17 24 39 / 98%);
+      }
+      #touch-controls {
+        display: none;
+        position: fixed;
+        right: max(0.75rem, env(safe-area-inset-right));
+        bottom: max(0.75rem, env(safe-area-inset-bottom));
+        z-index: 4;
+        grid-template-columns: repeat(3, 3.25rem);
+        gap: 0.35rem;
+        touch-action: none;
+      }
+      #touch-controls button {
+        min-width: 3.25rem;
+        min-height: 3.25rem;
+        touch-action: none;
+      }
+      #touch-controls button[data-action='up'] {
+        grid-column: 2;
+      }
+      #touch-controls button[data-action='left'] {
+        grid-column: 1;
+        grid-row: 2;
+      }
+      #touch-controls button[data-action='down'] {
+        grid-column: 2;
+        grid-row: 2;
+      }
+      #touch-controls button[data-action='right'] {
+        grid-column: 3;
+        grid-row: 2;
+      }
+      #touch-controls button[data-action='confirm'] {
+        grid-column: 1 / span 3;
+        grid-row: 3;
+      }
+      @media (pointer: coarse) {
+        #touch-controls {
+          display: grid;
+        }
+        #diagnostics-toggle {
+          top: auto;
+          bottom: max(10rem, calc(env(safe-area-inset-bottom) + 9.5rem));
+          left: max(0.75rem, env(safe-area-inset-left));
+          right: auto;
+        }
+        #touch-toggle {
+          display: block;
+        }
+      }
+      #game-menu {
+        position: fixed;
+        top: max(4rem, calc(env(safe-area-inset-top) + 2.5rem));
+        right: max(1rem, env(safe-area-inset-right));
+        z-index: 3;
+        padding: 1rem;
+        max-width: min(22rem, calc(100vw - 2rem));
+        box-sizing: border-box;
+        background: rgb(17 24 39 / 98%);
+      }
+      #game-menu h2 {
+        margin: 0 0 0.5rem;
+        font-size: clamp(1.25rem, 3vw, 2rem);
+      }
+      #game-menu p {
+        margin: 0 0 0.75rem;
+      }
+      #game-menu button {
+        margin: 0.25rem;
+      }
+      #game-menu.is-playing {
+        padding: 0.35rem 0.5rem;
+        max-width: 7rem;
+        background: rgb(17 24 39 / 82%);
+      }
+      #game-menu.is-playing h2,
+      #game-menu.is-playing p {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      #game-menu.is-playing button {
+        margin: 0;
+        min-width: 5.5rem;
+      }
+      #touch-toggle {
+        display: none;
+        position: fixed;
+        bottom: max(5rem, calc(env(safe-area-inset-bottom) + 4.5rem));
+        top: auto;
+        left: max(0.75rem, env(safe-area-inset-left));
+        z-index: 4;
+      }
+      @media (pointer: coarse) {
+        #touch-toggle {
+          display: block;
+        }
+      }
+      #touch-controls[hidden] {
+        display: none !important;
+      }
+      #pwa-install {
+        position: fixed;
+        left: max(0.75rem, env(safe-area-inset-left));
+        bottom: max(7.5rem, calc(env(safe-area-inset-bottom) + 6.75rem));
+        z-index: 4;
+        max-width: min(20rem, calc(100vw - 2rem));
+      }
+      #pwa-install p {
+        margin: 0.35rem 0;
+        font-size: 0.8rem;
+      }
+    </style>
+    <script type="module" crossorigin src="./assets/index-CVyu5zDO.js"></script>
+  <link rel="manifest" href="./manifest.webmanifest"></head>
+  <body>
+    <main id="game" aria-label="Game"></main>
+    <section id="game-menu" aria-label="Game menu"></section>
+    <section id="touch-controls" aria-label="Touch game controls"></section>
+    <button id="touch-toggle" type="button" aria-pressed="true">Hide touch controls</button>
+    <aside id="pwa-install" aria-label="PWA installation"></aside>
+    <small id="game-version" aria-label="Game version"></small>
+    <button id="diagnostics-toggle" type="button" aria-expanded="false">
+      Controller diagnostics
+    </button>
+    <section id="controller-diagnostics" hidden></section>
+    <button id="audio-toggle" type="button" aria-expanded="false">Audio settings</button>
+    <section id="audio-settings" hidden></section>
+  </body>
+</html>
